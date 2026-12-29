@@ -42,8 +42,9 @@ export function fecha() {
     const d = 1 - suave(rampa(t, 65.3, 67.45)), q = 1 - sai(rampa(t, 67.2, 67.75)), as = t > 67.75 ? .05 * Math.exp(-(t - 67.75) * 9) * Math.sin((t - 67.75) * 26) : 0;
     poseChave(k, d * 5.4 + q * 1.75 + as);
     const s = t - 67.62; k.pend.rotation.set(-.06, 0, -CH0.rz + (s > 0 ? .34 * Math.exp(-s * 3.6) * Math.cos(s * 9) : .3 * Math.sin(t * 3))); if (s > .4) k.pend.rotation.z += .1 * Math.sin(-.2 * 4.2 + .8) * rampa(s, .4, .75);
-    const m0 = 1 - suave(rampa(t, 65.4, 66.5)); if (m0 > 0) { const B = bal(t); k.position.x = lerp(k.position.x, B.x, m0); k.position.y = lerp(k.position.y, B.y - .1 + CAM0.o[1] + d * 6.2, m0); k.rotation.set(B.r[0] * m0, B.r[1] * m0, lerp(CH0.rz, B.r[2], m0)); k.pend.rotation.x = lerp(-.06, B.p[0], m0); k.pend.rotation.z = lerp(k.pend.rotation.z, B.p[1], m0); k.scale.setScalar(lerp(CH0.e, 1.29, m0)); }
-    c.cam.position.set(CAM0.p[0] - d * .5, CAM0.p[1] + d * 6.2, CAM0.p[2]); c.olha.set(0, CAM0.o[1] + d * 6.2, 0); c.foco = V3(0, 1.3 + d * 6, .25); m.luz(lerp(.12, 1, suave(rampa(t, 65.4, 67.1))));
+    k.position.z += .55 * (1 - suave(rampa(t, 65.75, 66.6))); const m0 = 1 - suave(rampa(t, 65.75, 66.6)), oy = CAM0.o[1] + d * 6.2, cam = [CAM0.p[0] - d * .5, CAM0.p[1] + d * 6.2, CAM0.p[2]], alvo = [.4 * Math.sin((t - 63.04) * .5), oy, 9.8 + k.position.z]; if (m0 > 0) { const B = bal(t); k.position.x = lerp(k.position.x, B.x, m0); k.position.y = lerp(k.position.y, B.y - .1 + CAM0.o[1] + d * 6.2, m0); k.rotation.set(B.r[0] * m0, B.r[1] * m0, lerp(CH0.rz, B.r[2], m0)); k.pend.rotation.x = lerp(-.06, B.p[0], m0); k.pend.rotation.z = lerp(k.pend.rotation.z, B.p[1], m0); k.scale.setScalar(lerp(CH0.e, 1.3, m0)); } { const z = 1 - suave(rampa(t, 65.75, 66.6)), p0 = k.pend.position.p0 ??= k.pend.position.clone(); k.pend.position.set(lerp(p0.x, 0, z), lerp(p0.y, .62, z), lerp(p0.z, .06, z)); }
+    c.cam.position.set(...cam.map((v, i) => lerp(v, alvo[i], m0)));   // durante a mescla, câmera e chave repetem as da cena do mar
+    c.olha.set(0, oy, 0); c.foco = V3(0, 1.3 + d * 6, .25); m.luz(lerp(.12, 1, suave(rampa(t, 65.4, 67.1))));
   } };
 }
 
