@@ -9,3 +9,6 @@ __pycache__/
 render/
 dist/
 .DS_Store
+texturas/
+*.blend
+*.blend1
