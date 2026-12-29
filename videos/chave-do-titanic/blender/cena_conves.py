@@ -1,6 +1,6 @@
 """Plano 2 (narração 4.95 a 15.0 s): a chave cai do céu na mão do David, a equipe o tira do navio e ele desce a rampa"""
 from base import *; import figura as F, rampa as R
-from chave import chave
+from chave import chave, macro
 from mathutils import Euler
 import cena_bolso as B1; CEU = B1.CEU
 A, G0 = .34, math.radians(72); PISO = 1.692; TOPO = 1.90; TG = math.tan(A); ANDA = 1.30; E = .062     # a linha do passo: convés até y=TOPO, depois a rampa
@@ -93,4 +93,4 @@ def anima(c, t):
         pq = next(o for o in c['pend'].children if o.name.startswith('plaq')); m = suave(rampa(t, 13.25, 14.86)); cam = c['cam']; fl, fr = macro(cam, pq, lerp(.62, .046, suave(rampa(t, 13.6, 14.86))), E); q0 = cam.rotation_euler.to_quaternion(); alv = (pq.matrix_world.translation - Vector(cam.location)); m2 = 1 - (1 - m) ** 1.6
         cam.location = Vector(cam.location).lerp(fl, m2); al = alv.to_track_quat('-Z', 'Y'); cam.rotation_mode = 'XYZ'; cam.rotation_euler = q0.slerp(al, suave(rampa(t, 13.25, 13.9))).slerp(fr, suave(rampa(t, 13.7, 14.8))).to_euler(); ds = (pq.matrix_world.translation - cam.location).length; cam.data.dof.focus_distance = ds - .0017; cam.data.dof.aperture_fstop = cam.data.lens / 1000 / (2 * lerp(.026, .0016, suave(rampa(t, 13.3, 14.6))))
 J = 4.98
-CAM = [(4.95, (-2.75, -3.9, 3.05, -2.75, -3.9 + 13, 3.05 + 19.8, 34)), (5.02, (-2.75, -3.9, 3.05, -2.75, -3.9 + 13, 3.05 + 18.8, 34)), (5.22, (-2.75, -3.6, 3.08, -2.80, 2.2, 6.4, 32)), (5.5, (-2.75, -3.3, 3.12, -2.86, .9, 3.12, 28)), (6.0, (-2.75, -3.5, 3.05, -2.86, .9, 3.02, 27)), (6.6, (-2.70, -5.7, 2.9, -2.86, .9, 2.72, 27)), (7.8, (-2.85, -6.1, 2.9, -2.95, .9, 2.70, 27)), (8.7, (-3.55, -6.3, 3.0, -3.40, 1.0, 2.72, 28)), (9.7, (-3.05, -6.4, 3.0, -3.05, .9, 2.72, 28)), (11.2, (-1.25, -6.2, 2.75, -1.55, .3, 2.45, 28)), (12.5, (-.10, -5.7, 2.35, -.35, 0, 1.95, 28)), (13.6, (.85, -5.2, 2.0, .60, -.1, 1.62, 27)), (15, (1.0, -5.0, 1.9, .8, -.1, 1.6, 27))]
+CAM = [(4.95, (-2.75, -3.9, 3.05, -2.75, -3.9 + 13, 3.05 + 19.8, 34)), (5.02, (-2.75, -3.9, 3.05, -2.75, -3.9 + 13, 3.05 + 18.8, 34)), (5.22, (-2.75, -3.6, 3.08, -2.80, 2.2, 6.4, 32)), (5.5, (-2.75, -3.3, 3.12, -2.86, .9, 3.12, 28)), (6.0, (-2.75, -3.5, 3.05, -2.86, .9, 3.02, 27)), (6.6, (-2.70, -5.7, 2.9, -2.86, .9, 2.72, 27)), (7.8, (-2.85, -6.1, 2.9, -2.95, .9, 2.70, 27)), (8.7, (-3.22, -6.5, 3.0, -3.16, 1.0, 2.72, 28)), (9.7, (-3.05, -6.4, 3.0, -3.05, .9, 2.72, 28)), (11.2, (-1.25, -6.2, 2.75, -1.55, .3, 2.45, 28)), (12.5, (-.10, -5.7, 2.35, -.35, 0, 1.95, 28)), (13.6, (.85, -5.2, 2.0, .60, -.1, 1.62, 27)), (15, (1.0, -5.0, 1.9, .8, -.1, 1.6, 27))]

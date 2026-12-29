@@ -187,14 +187,18 @@ def tex(nome, esc=(1, 1, 1), rot=(0, 0, 0), tom=(1, 1, 1), rug=1., rel=1., uv=Fa
     c = s.mistura(1., im('cor', True), tuple(x * escuro for x in tom), 'MULTIPLY'); r = s.mat('MULTIPLY', im('rug', False), rug, lim=True); n = s.relevo(im('alt', False), .5 * rel, .01); return s.set(Base_Color=c, Roughness=r, Normal=n, Coat_Weight=verniz, Coat_Roughness=.15).m
 def movimento(anima, t, movem, dt):
     """dois instantes viram quadros-chave: o Cycles calcula o borrão entre eles (dt = tempo de obturador)"""
-    sc = bpy.context.scene; alvo = []
+    sc = bpy.context.scene; alvo = []; giro = {}
     for o in movem:
         if o.type == 'ARMATURE': alvo += [(b, ('location', 'rotation_euler')) for b in o.pose.bones]
         alvo.append((o, ('location', 'rotation_euler', 'scale')))
         if o.type == 'CAMERA': alvo.append((o.data, ('sensor_height', 'lens')))
     for fr, q in ((1, t - dt / 2), (3, t + dt / 2)):
         anima(q)
-        for a, ps in alvo: [a.keyframe_insert(p, frame=fr) for p in ps]
+        for i, (a, ps) in enumerate(alvo):
+            if 'rotation_euler' in ps:                                      # ângulo contínuo: +180 e -180 graus são o mesmo lugar, não uma volta inteira
+                if fr == 1: giro[i] = a.rotation_euler.copy()
+                else: e = a.rotation_euler.copy(); e.make_compatible(giro[i]); a.rotation_euler = e
+            [a.keyframe_insert(p, frame=fr) for p in ps]
     for ac in bpy.data.actions:
         for cv in fcurvas(ac): [setattr(k, 'interpolation', 'LINEAR') for k in cv.keyframe_points]
     sc.frame_set(2); sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 2.

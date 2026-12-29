@@ -18,9 +18,9 @@ def _balanca(c):
     t = c['trav'] = vazio('travessao', None, (0, 0, PIV.z)); P = [(x, 0, .035 * math.cos(x / .30 * PI / 2) - .012 + .018 * (abs(x) / .30) ** 6) for x in np.linspace(-.30, .30, 41)]; tubo('braco', P, .0095, l, t); tubo('braco2', [(x, 0, .5 * z - .018) for x, _, z in P[4:-4]], .005, l, t); 
     for x in (-1, 1): torno('ponta', curva([(0, -.02), (.014, -.014), (.016, 0), (.010, .016), (0, .022)], 24), l, 32, t).location = (x * .30, 0, .006)
     d = torno('eixo', curva([(0, .012), (.018, .010), (.022, .002), (.022, -.05)], 20), l, 40, t); d.rotation_euler = (PI / 2, 0, 0); d.location = (0, -.026, 0); c['prato'] = []
-    for sx, nome, mat in ((-1, 'CULPADA', esmalte((.34, .010, .008), 'vermelho')), (1, 'INOCENTE', marfim())):
+    for sx, nome, mat in ((-1, 'CULPADA', esmalte((.62, .016, .012), 'vermelho')), (1, 'INOCENTE', marfim())):
         g = vazio('prato', None); torno('concha', curva([(0, -.440), (.05, -.438), (.10, -.426), (.128, -.408), (.134, -.403), (.131, -.399), (.122, -.403), (.05, -.404), (0, -.404)], 60), l, 96, g); [tubo('corrente', [(0, 0, -.01), (.131 * math.cos(a), .131 * math.sin(a), -.40)], .0020, l, g, res=5) for a in (PI / 2, PI / 2 + 2 * PI / 3, PI / 2 + 4 * PI / 3)]
-        w = letreiro(nome, .088, mat, .30, pai=g, chanfro=.02); bpy.context.view_layer.update(); lw = max(o.dimensions.x for o in [w, *w.children_recursive]); w.scale.x *= min(1, .262 / lw) if lw > 0 else 1; c['prato'].append((sx, g, w))
+        w = letreiro(nome, .088, mat, .30, pai=g, chanfro=.02); bpy.context.view_layer.update(); lw = max(o.dimensions.x for o in [w, *w.children_recursive]); w.scale.x *= min(1, .248 / lw) if lw > 0 else 1; c['prato'].append((sx, g, w))
     q = np.zeros(2400); a = v = 0.                                            # balanço de verdade: mola amortecida, um peso de cada vez
     for i in range(2400): T = 54 + i / 240; f = 6.5 * (T > 55.74) - 6.5 * (T > 56.22); v += (f - 24 * a - 2.6 * v) / 240; a += v / 240; q[i] = a
     c['bal'] = q
@@ -61,7 +61,7 @@ def anima(c, t):
     c['foco'].data.energy = 30 * suave(rampa(t, 59.4, 60.0)) * (1 - az); c['agua'][0].data.energy = 95 * az; c['agua'][1].data.energy = 30 * az; c['refl'].data.energy = 26 * ac * (1 - az); c['refl'].location.x = k.location.x - .5
     # balança
     th = float(np.interp(t, 54 + np.arange(2400) / 240, c['bal'])); c['trav'].rotation_euler = (0, -th, 0); R = Matrix.Rotation(-th, 3, 'Y')
-    for (sx, g, w), t0 in zip(c['prato'], (55.68, 56.16)): g.location = Vector((0, 0, PIV.z)) + R @ Vector((sx * .30, 0, .0)); g.rotation_euler = (0, .25 * th + .02 * math.sin(t * 3 + sx), 0); q = rampa(t, t0 - .20, t0 + .06); w.location = (0, -.012, -.402 + .75 * (1 - q * q) + .012 * math.sin(PI * rampa(t, t0 + .06, t0 + .2))); w.rotation_euler = (0, sx * .25 * (1 - q), 0); [setattr(o, 'hide_render', t < t0 - .20) for o in [w, *w.children_recursive]]
+    for (sx, g, w), t0 in zip(c['prato'], (55.68, 56.16)): g.location = Vector((0, 0, PIV.z)) + R @ Vector((sx * .30, 0, .0)); g.rotation_euler = (0, .25 * th + .02 * math.sin(t * 3 + sx), 0); q = rampa(t, t0 - .20, t0 + .06); w.location = (0, -.084, -.399 + .75 * (1 - q * q) + .012 * math.sin(PI * rampa(t, t0 + .06, t0 + .2))); w.rotation_euler = (0, sx * .25 * (1 - q), 0); [setattr(o, 'hide_render', t < t0 - .20) for o in [w, *w.children_recursive]]
     # a chave: fiel da balança, voa até a almofada
     q = rampa(t, 58.32, 59.18); s_ = suave(q); P0 = PIV + R @ Vector((0, 0, -.96 * E)); k.location = P0.lerp(KP, s_) + Vector((0, -.25 * math.sin(PI * s_), .26 * math.sin(PI * s_))); gir = 2 * PI * s_ + .10 * math.sin(max(0, t - 59.18) * 5) * math.exp(-max(0, t - 59.18) * 1.2) * (t > 59.18); k.rotation_euler = (.35 * math.sin(PI * s_), -th * (1 - s_), gir); qd = max(0, t - 59.18) * (t > 59.18); pendura(k, p, (0, .5 * th * (1 - s_) + .5 * math.sin(PI * s_) * math.sin(t * 9) + .30 * math.exp(-qd * 2) * math.sin(qd * 12), k.rotation_euler.z))
     c['redoma'].location = PED + Vector((0, 0, .0 + 1.5 * (1 - sai(rampa(t, 59.55, 60.12))) )); [setattr(o, 'hide_render', t < 59.5 or t > JF - .02) for o in c['redoma'].children_recursive]
