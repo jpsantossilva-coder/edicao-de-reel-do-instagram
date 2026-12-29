@@ -35,3 +35,14 @@ Situação: narração gravada (68 segundos) e vídeo montado em [`videos/chave-
 | Frederick Fleet | Library of Congress, Harris & Ewing, LC-H261-1168. ["No known restrictions on publication"](https://www.loc.gov/item/2016863712/) |
 | Titanic em Southampton, 10 de abril de 1912 | F. G. O. Stuart, domínio público. Wikimedia Commons, "RMS Titanic 3 (cropped to ship).jpg" |
 | Ponte e cesto da gávea | F. G. O. Stuart, domínio público. Wikimedia Commons, "Titanic Bridge and Crow's Nest.jpg" |
+
+## Materiais 3D da versão em Blender
+
+Todos em licença [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br) (uso livre, sem obrigação de crédito). Chave, navio, iceberg, armário, telefone, balança, fardas e letreiros foram modelados no código.
+
+| Material | Autor e origem |
+|---|---|
+| Corpo humano "Body Male - Stylized" | Julien Kaspar, [Blender, Human Base Meshes](https://download.blender.org/demo/asset-bundles/human-base-meshes/) |
+| Binóculo `vintage_binocular` | [Poly Haven](https://polyhaven.com/a/vintage_binocular) |
+| Céu `belfast_sunset_puresky` | [Poly Haven](https://polyhaven.com/a/belfast_sunset_puresky) |
+| Madeiras `wood_floor_deck` e `black_walnut_veneer_01`, veludo `velour_velvet` | [Poly Haven](https://polyhaven.com/textures) |

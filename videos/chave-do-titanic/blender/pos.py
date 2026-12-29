@@ -30,6 +30,7 @@ def monta(n):
     l = a[::4, ::4]; b = np.clip(l.max(-1, keepdims=True) - .80, 0, 1) / .20 * l; e = ESC; b = sum(np.stack([gaussian_filter(b[..., c], s * e) for c in range(3)], -1) * g for s, g in ((3, .10), (11, .10), (34, .09))); b = np.stack([np.asarray(Image.fromarray(b[..., c].astype(np.float32)).resize((W, H), Image.BILINEAR)) for c in range(3)], -1); a = 1 - (1 - a) * (1 - np.clip(b, 0, 1))
     k, r, dx = mascara(t)
     if k > 0:
+        if t > 45: a = 1 - (1 - a) ** 1.55                                  # o escuro continua escuro, mas aparece na tela do celular
         if t > 45: ab = suave(ramp(t, 52.05, 52.35)) * (1 - suave(ramp(t, 54.25, 54.46))); jx, jy = .012 * math.sin(t * 2.3), .010 * math.sin(t * 3.1 + 1)
         else: ab, jx, jy = 1, 0, 0
         R = r * (1 + 2.2 * (1 - k)) if t < 45 else r * (.94 + .06 * ab); d = np.minimum(np.hypot(X - .5 - jx + dx, Y - .889 - jy), np.hypot(X - .5 - jx - dx, Y - .889 - jy)); m = np.clip((R - d) / .030, 0, 1); m = m * m * (3 - 2 * m); m = m * (1 - .45 * np.clip(d / R, 0, 1) ** 5); a = a * (m * ab)[..., None]
