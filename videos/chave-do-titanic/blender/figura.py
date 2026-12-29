@@ -206,11 +206,11 @@ def passo(o, d, incl=0., C=1.24, apoio=.60, giro=.13, quad=-.045):
     f = d / C; baixo = quad - .020 * (1 - math.cos(4 * PI * f)) / 2 - .02 * math.tan(incl); osc = math.sin(2 * PI * f); o.p['quadril'].location = (0, 0, 0); fator = math.tan(incl)
     for L, df in (('.L', 0.), ('.R', .5)):
         p = (f + df) % 1.
-        if p < apoio: rel = lerp(.5 * apoio, -.5 * apoio, p / apoio) * C; pt = lerp(.32, 0, suave(clamp(p / .10))) - .75 * suave(clamp((p - .38) / (apoio - .38))) ** 1.4; alt = 0; bico = .55 * suave(clamp((p - .40) / (apoio - .40)))
-        else: u = (p - apoio) / (1 - apoio); rel = lerp(-.5 * apoio, .5 * apoio, u * u * (3 - 2 * u) * .75 + u * .25) * C; pt = lerp(-.75, .32, suave(clamp(u * 1.15))); alt = .075 * math.sin(PI * u) ** 1.2; bico = .55 * (1 - suave(clamp(u * 2.5)))
+        if p < apoio: rel = lerp(.5 * apoio, -.5 * apoio, p / apoio) * C; pt = lerp(.32, 0, suave(clamp(p / .10))) - .75 * suave(clamp((p - .38) / (apoio - .38))) ** 1.4; alt = 0
+        else: u = (p - apoio) / (1 - apoio); rel = lerp(-.5 * apoio, .5 * apoio, u * u * (3 - 2 * u) * .75 + u * .25) * C; pt = lerp(-.75, .32, suave(clamp(u * 1.15))); alt = .075 * math.sin(PI * u) ** 1.2
         cal, bal = .062, .125                                                             # calcanhar e bola do pé em relação ao tornozelo
         y0 = -rel; z0 = -fator * rel; a = pt - incl
         if pt < 0: py, pz = y0 - bal * math.cos(incl), z0 - bal * math.sin(incl) + .0; ank = (py + bal * math.cos(a) + .085 * math.sin(a), pz - bal * math.sin(a) + .085 * math.cos(a))
         else: py, pz = y0 + cal * math.cos(incl), z0 + cal * math.sin(incl); ank = (py - cal * math.cos(a) + .085 * math.sin(a), pz + cal * math.sin(a) + .085 * math.cos(a))
-        o.perna(L, (ank[0], ank[1] + alt - baixo), a, bico=bico)
+        bico = max(0, -pt) * (1.12 if p < apoio else 1 - suave(clamp((p - apoio) / (1 - apoio) * 2.2))); ank = (ank[0], ank[1] + .10 * max(0, -pt) ** 2 * (.35 if p < apoio else 0)); o.perna(L, (ank[0], ank[1] + alt - baixo), a, bico=bico)
     o.rot('quadril', 0, giro * osc * .5, .03 * osc); o.rot('coluna', .05, -giro * osc * .8, -.03 * osc); o.rot('peito', .03, -giro * osc * .7, -.01 * osc); return baixo, osc
