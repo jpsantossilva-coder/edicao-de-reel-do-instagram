@@ -3,7 +3,7 @@ import { PALAVRAS } from './tempos.js'; import { W, H, clamp, sai, entra } from 
 // c: 't' tinta (fundo claro) | 'g' gelo (fundo escuro); y: centro vertical; ate: segura até; apos: só aparece depois desse corte; claro: em gelo até esse instante
 const F = [
   ['Um cara esqueceu', { c: 'g', y: 360 }], ['uma chave no bolso.', { c: 'g', y: 360, ate: 1.6 }],
-  ['E essa chave pode', { c: 't', y: 330 }], ['ter afundado o _', { c: 't', y: 330, ate: 3.84 }],
+  ['E essa chave pode', { c: 'g', y: 1480 }], ['ter afundado o _', { c: 'g', y: 1480, ate: 3.84 }],
   ['O nome dele era David _', { c: 't', y: 330, ate: 6.62 }], ['oficial do navio.', { c: 't', y: 330, ate: 7.82 }],
   ['Um dia antes da viagem,', { c: 't', y: 360 }], ['tiraram ele da equipe.', { c: 't', y: 360, ate: 10.72 }],
   ['Ele desceu chateado...', { c: 'g', y: 1480 }], ['e levou a chave junto.', { c: 'g', y: 1480 }],
