@@ -61,7 +61,7 @@ def monta():
     k, corpo, pend, _ = chave(E); k.scale = (E,) * 3; c.update(k=k, pend=pend)
     L = [luz((1.2, -4.6, 5.2), (-2.6, .8, 2.9), 330, (1, .76, .50), 1.1), luz((-7.5, -3.2, 4.6), (-2.6, .9, 2.9), 240, (.50, .68, 1), 1.0, tam2=3), luz((3.6, -3.4, 4.2), (0, 0, 1.4), 430, (1, .74, .46), .9), luz((-.8, 1.2, 5.2), (0, .1, 1.6), 260, (.50, .68, 1), .8, tam2=2.2)]; [setattr(l, 'visible_camera', False) for l in L]
     tc = camera((0, 0, 0), (0, 1, 0)); filma(tc, B1.CAM, J, None); e1 = 1.75; q = J - 1.42; r_ = J - 4.12; M1 = Matrix.Translation(trilho(B1.VOO, J)) @ Euler((12.4 + r_ * 13, 3.4 + r_ * 5, 5.7 + r_ * 3)).to_matrix().to_4x4(); C1 = tc.matrix_basis.copy(); filma(tc, CAM, J, None); rel = C1.inverted() @ M1; rel.translation *= E / e1; W0 = tc.matrix_basis @ rel; c['rel0'] = rel.translation.copy(); c['voo0'] = (W0.translation.copy(), W0.to_quaternion()); bpy.data.objects.remove(tc)
-    c['cam'] = camera((0, -8, 3), (0, 0, 2), fov=26, foco=(0, 0, 1.6), abertura=.03); c['movem'] = [k, pend, c['cam'], n, b.a] + [o.a for o in c['eq']]; return c
+    c['cam'] = camera((0, -8, 3), (0, 0, 2), fov=26, foco=(0, 0, 1.6), abertura=.03); c['cam'].data.clip_start = .004; c['movem'] = [k, pend, c['cam'], n, b.a] + [o.a for o in c['eq']]; return c
 def _mao_chave(c, t):
     """ponto de onde a chave pende, entre o polegar e o indicador"""
     b = c['b']; return b.ponta('.R', 'indicador').lerp(b.ponta('.R', 'polegar'), .5)
@@ -91,6 +91,6 @@ def anima(c, t):
     filma(c['cam'], CAM, t, fo, trilho([(5, (.03,)), (7, (.030,)), (13, (.026,)), (14.8, (.012,))], t)[0])
     if t > 13.25:
         pq = next(o for o in c['pend'].children if o.name.startswith('plaq')); m = suave(rampa(t, 13.25, 14.86)); cam = c['cam']; fl, fr = macro(cam, pq, lerp(.62, .046, suave(rampa(t, 13.6, 14.86))), E); q0 = cam.rotation_euler.to_quaternion(); alv = (pq.matrix_world.translation - Vector(cam.location)); m2 = 1 - (1 - m) ** 1.6
-        cam.location = Vector(cam.location).lerp(fl, m2); al = alv.to_track_quat('-Z', 'Y'); cam.rotation_mode = 'XYZ'; cam.rotation_euler = q0.slerp(al, suave(rampa(t, 13.25, 13.9))).slerp(fr, suave(rampa(t, 13.7, 14.8))).to_euler(); ds = (pq.matrix_world.translation - cam.location).length; cam.data.dof.focus_distance = ds - .0017; cam.data.dof.aperture_fstop = cam.data.lens / 1000 / (2 * lerp(.026, .0016, suave(rampa(t, 13.3, 14.6))))
-J = 4.98
+        cam.location = Vector(cam.location).lerp(fl, m2); al = alv.to_track_quat('-Z', 'Y'); cam.rotation_mode = 'XYZ'; cam.rotation_euler = q0.slerp(al, suave(rampa(t, 13.25, 13.9))).slerp(fr, suave(rampa(t, 13.7, 14.8))).to_euler(); ds = (pq.matrix_world.translation - cam.location).length; cam.data.dof.focus_distance = ds - .0017; cam.data.clip_start = ds * lerp(.3, .82, rampa(t, 14.2, 14.4)); cam.data.dof.aperture_fstop = cam.data.lens / 1000 / (2 * lerp(.026, .0016, suave(rampa(t, 13.3, 14.6))))
+J = 4.98; VEZES = 2
 CAM = [(4.95, (-2.75, -3.9, 3.05, -2.75, -3.9 + 13, 3.05 + 19.8, 34)), (5.02, (-2.75, -3.9, 3.05, -2.75, -3.9 + 13, 3.05 + 18.8, 34)), (5.22, (-2.75, -3.6, 3.08, -2.80, 2.2, 6.4, 32)), (5.5, (-2.75, -3.3, 3.12, -2.86, .9, 3.12, 28)), (6.0, (-2.75, -3.5, 3.05, -2.86, .9, 3.02, 27)), (6.6, (-2.70, -5.7, 2.9, -2.86, .9, 2.72, 27)), (7.8, (-2.85, -6.1, 2.9, -2.95, .9, 2.70, 27)), (8.7, (-3.22, -6.5, 3.0, -3.16, 1.0, 2.72, 28)), (9.7, (-3.05, -6.4, 3.0, -3.05, .9, 2.72, 28)), (11.2, (-1.25, -6.2, 2.75, -1.55, .3, 2.45, 28)), (12.5, (-.10, -5.7, 2.35, -.35, 0, 1.95, 28)), (13.6, (.85, -5.2, 2.0, .60, -.1, 1.62, 27)), (15, (1.0, -5.0, 1.9, .8, -.1, 1.6, 27))]

@@ -39,7 +39,7 @@ def monta():
     ar, pt, fx = O.armario(); ar.location = (0, YN - .42 - .12, ZN + 1.62); c['porta'] = pt; c['fenda'] = Vector(ar.location) + Vector((-.23, -.12, 0)) + fx; caixa('sup', (.12, .3, .10), (0, YN - .35, ZN + 1.35), bn, None, .01)
     k, corpo, pend, _ = chave(E); k.scale = (E,) * 3; c.update(k=k, pend=pend); c['plaq'] = next(o for o in pend.children if o.name.startswith('plaq'))
     c['v'] = [F.Oficial('fleet', roupa='vigia', rosto=(1.15, .92, .8), tom=.92), F.Oficial('lee', roupa='vigia', rosto=(.9, 1.1, .75), tom=1.02, barba='bigode', cabelo=(.07, .035, .015))]
-    c['gelo'] = _iceberg(); c['sem'] = letreiro('SEM', 23.5, esmalte((.34, .010, .008), 'vermelho'), .25, chanfro=.018); c['ice'] = letreiro('ICEBERG', 8.2, esmalte((.34, .010, .008), 'vermelho'), .28, chanfro=.018); _fumaca(c)
+    c['gelo'] = _iceberg(); c['sem'] = letreiro('SEM', 23.5, esmalte((.34, .010, .008), 'vermelho'), .25, chanfro=.018); c['ice'] = letreiro('ICEBERG', 8.2, esmalte((.70, .018, .012), 'vermelho_noite'), .28, chanfro=.018); _fumaca(c)
     c['sol'] = luz((-900, -700, 420), (0, -40, 10), 2.4e7, (1, .78, .55), 160); c['cheio'] = luz((500, -700, 300), (0, -60, 15), 3.5e6, (.55, .72, 1), 200)
     lz = c['perto'] = [luz((-2.4, YN - 4.2, ZN + 3.6), (0, YN - .6, ZN + 1.4), 95, (1, .84, .64), 1.3), luz((2.8, YN - 3.0, ZN + 2.6), (0, YN - .6, ZN + 1.4), 45, (.55, .72, 1), .9, tam2=2)]; c['lua_l'] = luz((-700, -1400, 700), GELO, 0, (.60, .76, 1), 60); c['gl'] = [luz(GELO + Vector((-95, 150, 45)), GELO + Vector((0, 0, 22)), 0, (.52, .74, 1), 30), luz(GELO + Vector((170, 40, 60)), GELO + Vector((0, 0, 24)), 0, (.40, .62, 1), 30)]
     for l in [c['sol'], c['cheio'], c['lua_l']] + lz + c['gl']: l.visible_camera = False; l.visible_glossy = l in lz

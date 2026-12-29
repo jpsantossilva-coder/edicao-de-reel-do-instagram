@@ -137,7 +137,7 @@ def filma(cam, ch, t, foco=None, ab=None, rola=0.):
     if foco is not None: cam.data.dof.use_dof = True; cam.data.dof.focus_distance = max(.02, (Vector(foco) - cam.location).dot(cam.rotation_euler.to_matrix() @ Vector((0, 0, -1))))
     if ab: cam.data.dof.aperture_fstop = max(.05, cam.data.lens / 1000 / (2 * ab))
 @material
-def esmalte(cor, nome='esmalte', rug=.22): s = Nos(nome); f = s.ruido(3, 5, .6); return s.set(Base_Color=s.mistura(s.rampa(f, (.3, 0.), (.75, .35)), cor, tuple(x * .55 for x in cor)), Roughness=s.mat('ADD', rug - .05, s.mat('MULTIPLY', f, .16)), Coat_Weight=.7, Coat_Roughness=.06, Normal=s.relevo(f, .12, .02)).m
+def esmalte(cor, nome='esmalte', rug=.22, verniz=.7, brilho=.5): s = Nos(nome); f = s.ruido(3, 5, .6); return s.set(Base_Color=s.mistura(s.rampa(f, (.3, 0.), (.75, .35)), cor, tuple(x * .55 for x in cor)), Roughness=s.mat('ADD', rug - .05, s.mat('MULTIPLY', f, .16)), Coat_Weight=verniz, Specular_IOR_Level=brilho, Coat_Roughness=.06, Normal=s.relevo(f, .12, .02)).m
 def letreiro(txt, alt, mat, prof=.3, fonte='gothic.ttf', pai=None, chanfro=.02, espaco=1.03, separado=False):
     """palavra em 3D com altura de letra 'alt', de pé no plano XZ, base em z=0, centrada em x"""
     f = bpy.data.fonts.load(os.path.join(PASTA, fonte), check_existing=True); c = bpy.data.curves.new(txt, 'FONT'); c.body = txt; c.font = f; c.size = 1; c.align_x = 'CENTER'; c.space_character = espaco; c.resolution_u = 8; o = bpy.data.objects.new(txt, c); poe(o); bpy.context.view_layer.update(); me = o.data; k = None
@@ -185,20 +185,21 @@ def tex(nome, esc=(1, 1, 1), rot=(0, 0, 0), tom=(1, 1, 1), rug=1., rel=1., uv=Fa
     s = Nos(nome); d = os.path.join(os.environ.get('PC_PH', ''), 'tex', nome); v = s.obj(esc, rot, uv)
     im = lambda k, cor: (lambda n: (setattr(n, 'image', bpy.data.images.load(d + '_' + k + '.jpg', check_existing=True)), setattr(n.image.colorspace_settings, 'name', 'sRGB' if cor else 'Non-Color'), n.outputs[0])[2])(s.no('ShaderNodeTexImage', {'Vector': v}, projection='BOX', projection_blend=.15))
     c = s.mistura(1., im('cor', True), tuple(x * escuro for x in tom), 'MULTIPLY'); r = s.mat('MULTIPLY', im('rug', False), rug, lim=True); n = s.relevo(im('alt', False), .5 * rel, .01); return s.set(Base_Color=c, Roughness=r, Normal=n, Coat_Weight=verniz, Coat_Roughness=.15).m
-def movimento(anima, t, movem, dt):
+def movimento(anima, t, movem, dt, vezes=1):
     """dois instantes viram quadros-chave: o Cycles calcula o borrão entre eles (dt = tempo de obturador)"""
-    sc = bpy.context.scene; alvo = []; giro = {}
+    sc = bpy.context.scene; alvo = []; pose = []
     for o in movem:
         if o.type == 'ARMATURE': alvo += [(b, ('location', 'rotation_euler')) for b in o.pose.bones]
         alvo.append((o, ('location', 'rotation_euler', 'scale')))
         if o.type == 'CAMERA': alvo.append((o.data, ('sensor_height', 'lens')))
-    for fr, q in ((1, t - dt / 2), (3, t + dt / 2)):
-        anima(q)
-        for i, (a, ps) in enumerate(alvo):
-            if 'rotation_euler' in ps:                                      # ângulo contínuo: +180 e -180 graus são o mesmo lugar, não uma volta inteira
-                if fr == 1: giro[i] = a.rotation_euler.copy()
-                else: e = a.rotation_euler.copy(); e.make_compatible(giro[i]); a.rotation_euler = e
-            [a.keyframe_insert(p, frame=fr) for p in ps]
+    for q in (t - dt / 2, t + dt / 2):
+        for _ in range(vezes): anima(q); bpy.context.view_layer.update()    # vezes=2 quando algo depende da mão ou da câmera já na pose nova
+        pose.append([[getattr(a, p) if isinstance(getattr(a, p), float) else getattr(a, p).copy() for p in ps] for a, ps in alvo])
+    for k, fr in ((0, 1), (1, 3)):                                          # só agora grava: com curvas já criadas, cada atualização desfaria a pose
+        for (a, ps), v0, v1 in zip(alvo, pose[0], pose[k]):
+            for p, x0, x in zip(ps, v0, v1):
+                if p == 'rotation_euler': x = x.copy(); x.make_compatible(x0)   # +180 e -180 graus são o mesmo lugar, não uma volta inteira
+                setattr(a, p, x); a.keyframe_insert(p, frame=fr)
     for ac in bpy.data.actions:
         for cv in fcurvas(ac): [setattr(k, 'interpolation', 'LINEAR') for k in cv.keyframe_points]
     sc.frame_set(2); sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 2.
