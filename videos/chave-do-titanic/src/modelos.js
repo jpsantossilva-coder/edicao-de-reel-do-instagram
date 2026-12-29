@@ -38,7 +38,7 @@ export function chave() {
   const m = mat(), g = new T.Group(), k = new T.Group(); g.add(k);
   const arg = new T.TorusGeometry(.37, .062, 28, 96); arg.scale(1.12, .92, .95); k.add(M(arg, m.ferro, [0, .96, 0]));
   k.add(M(torno(curva([[.055, -.86], [.066, -.6], [.066, .2], [.07, .36], [.1, .42], [.115, .46], [.1, .5], [.078, .53], [.12, .57], [.125, .6], [.1, .64], [.07, .67], [.05, .7]], 90), 48), m.ferro));
-  k.add(M(torno([[0, -.98], [.03, -.975], [.05, -.95], [.055, -.9], [.055, -.8]], 40), m.ferro));
+  k.add(M(torno([...[...Array(17)].map((_, i) => [.0555 * Math.sin(i / 32 * Math.PI), -.9 - .08 * Math.cos(i / 32 * Math.PI)]), [.0555, -.8]], 64), m.ferro));
   const dentes = []; const base = new RoundedBoxGeometry(.12, .66, .085, 4, .018); k.add(M(base, m.ferro, [.1, -.52, 0]));
   for (let i = 0; i < 4; i++) { const alt = .27, d = M(new RoundedBoxGeometry(alt, .098, .08, 4, .016), m.ferro, [.14 + alt / 2, -.795 + i * .183, 0]); k.add(d); dentes.push(d); }
   // argolinha + plaquinha (pivô no ponto em que pendura na argola)
