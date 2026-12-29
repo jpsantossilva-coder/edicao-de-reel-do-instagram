@@ -1,6 +1,6 @@
 import { PALAVRAS } from './tempos.js'; import { W, H, clamp, sai, entra } from './kit.js';
 // Uma entrada por frase na tela. '_' = palavra dita, mas mostrada em 3D (não vira legenda).
-// c: 't' tinta (fundo claro) | 'g' gelo (fundo escuro); y: centro vertical; ate: segura até
+// c: 't' tinta (fundo claro) | 'g' gelo (fundo escuro); y: centro vertical; ate: segura até; apos: só aparece depois desse corte
 const F = [
   ['Um cara esqueceu', { c: 'g', y: 360 }], ['uma chave no bolso.', { c: 'g', y: 360, ate: 1.6 }],
   ['E essa chave pode', { c: 't', y: 330 }], ['ter afundado o _', { c: 't', y: 330, ate: 3.84 }],
@@ -11,7 +11,7 @@ const F = [
   ['E o Titanic zarpou', { c: 't', y: 420 }], ['_', {}], ['binóculo pra eles.', { c: 'g', y: 330 }],
   ['Quatro noites depois.', { c: 'g', y: 330 }], ['Sem lua,', { c: 'g', y: 330 }], ['mar parado.', { c: 'g', y: 330 }],
   ['O vigia Frederick _', { c: 'g', y: 330 }], ['vê uma mancha escura.', { c: 'g', y: 380 }], ['_ _', {}],
-  ['Morreram cerca de 1.500 pessoas.', { c: 'g', y: 470, ate: 33.72 }],
+  ['Morreram cerca de 1.500 pessoas.', { c: 'g', y: 470, ate: 33.72, apos: 31.72 }],
   ['O Fleet sobreviveu', { c: 'g', y: 340 }], ['e foi interrogado.', { c: 'g', y: 340 }],
   ['Com binóculo, você teria visto antes?', { c: 'g', y: 370 }], ['“Um pouco antes.”', { c: 'g', y: 370, tam: 104, ate: 40.7 }],
   ['Quanto?', { c: 't', y: 380, tam: 104, ate: 42.1 }], ['“O suficiente pra desviar.”', { c: 't', y: 380, tam: 96, ate: 44.25 }],
@@ -36,7 +36,7 @@ function arruma(x, f) {
 export function legendas(x, t, e) {
   x.save(); x.scale(e, e); x.textBaseline = 'middle';
   for (const f of FRASES) {
-    if (t < f.de - .1 || t > f.ate + .13) continue; arruma(x, f); const sf = clamp((t - f.ate) / .12), s = entra(sf);
+    if (t < f.de - .1 || t > f.ate + .13 || t < f.o.apos) continue; arruma(x, f); const sf = clamp((t - f.ate) / .12), s = entra(sf);
     for (const p of f.l) { const k = sai(clamp((t - p.de + .07) / .24)); if (k <= 0) continue; x.font = `600 ${f.o.tam}px "Libre Franklin"`; x.letterSpacing = `${-f.o.tam * .032}px`; x.globalAlpha = k * (1 - s); const b = (1 - k) * 9 + s * 10; x.filter = b > .4 ? `blur(${b * e}px)` : 'none';
       if (f.o.c === 'g') { x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 26 * e; } x.fillStyle = CORES[f.o.c]; x.fillText(p.p, p.x, p.y + (1 - k) * 22 - s * 26); x.shadowBlur = 0; x.shadowColor = 'transparent'; }
   }
