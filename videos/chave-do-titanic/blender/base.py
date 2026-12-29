@@ -69,20 +69,20 @@ def material(f):
         return _m[c]
     return g
 @material
-def ferro():
-    s = Nos('ferro'); v = s.obj(); a, f = s.ruido(3.2, 8, .62, v), s.ruido(34, 5, .7, v); q = s.rampa(s.quina(.016), (.004, 0.), (.05, 1.)); risco = s.ruido(9, 3, .7, s.obj((26, 26, 1.4)))
+def ferro(e=1.):
+    s = Nos('ferro'); v = s.obj(); a, f = s.ruido(3.2, 8, .62, v), s.ruido(34, 5, .7, v); q = s.rampa(s.quina(.016 * e), (.004, 0.), (.05, 1.)); risco = s.ruido(9, 3, .7, s.obj((26, 26, 1.4)))
     sujo = s.rampa(a, (.36, (.030, .024, .019)), (.52, (.105, .105, .108)), (.72, (.20, .205, .212))); cor = s.mistura(s.mat('MULTIPLY', q, s.rampa(f, (.3, .35), (.6, 1.))), sujo, (.50, .50, .50))
     rug = s.mat('ADD', s.rampa(a, (.3, .52), (.7, .30)), s.mat('MULTIPLY', s.mat('SUBTRACT', f, .5), .28)); rug = s.mat('SUBTRACT', rug, s.mat('MULTIPLY', q, .12), lim=True)
-    n = s.relevo(s.ruido(7, 4, .5, v), .35, .02); n = s.relevo(f, .16, .008, n); n = s.relevo(risco, .10, .004, n)
+    n = s.relevo(s.ruido(7, 4, .5, v), .35, .02 * e); n = s.relevo(f, .16, .008 * e, n); n = s.relevo(risco, .10, .004 * e, n)
     return s.set(Base_Color=cor, Metallic=1., Roughness=rug, Normal=n).m
 @material
-def latao(gravado=False):
-    s = Nos('latao'); v = s.obj(); a, f = s.ruido(4.5, 8, .65, v), s.ruido(60, 4, .7, v); q = s.rampa(s.quina(.01), (.004, 0.), (.05, 1.)); risco = s.ruido(14, 2, .6, s.obj((2.2, 30, 30), (0, .5, .3))); r2 = s.ruido(11, 2, .6, s.obj((30, 2, 24), (0, -.35, .9)))
+def latao(gravado=False, e=1.):
+    s = Nos('latao'); v = s.obj(); a, f = s.ruido(4.5, 8, .65, v), s.ruido(60, 4, .7, v); q = s.rampa(s.quina(.01 * e), (.004, 0.), (.05, 1.)); risco = s.ruido(14, 2, .6, s.obj((2.2, 30, 30), (0, .5, .3))); r2 = s.ruido(11, 2, .6, s.obj((30, 2, 24), (0, -.35, .9)))
     cor = s.rampa(a, (.32, (.20, .105, .030)), (.5, (.52, .315, .095)), (.72, (.69, .44, .155))); cor = s.mistura(s.mat('MULTIPLY', q, .8), cor, (.88, .62, .27)); rug = s.mat('ADD', s.rampa(a, (.3, .44), (.7, .22)), s.mat('MULTIPLY', s.mat('SUBTRACT', f, .5), .22), lim=True)
-    n = s.relevo(s.ruido(5, 3, .5, v), .22, .02); n = s.relevo(risco, .12, .0035, n); n = s.relevo(r2, .10, .003, n)
+    n = s.relevo(s.ruido(5, 3, .5, v), .22, .02 * e); n = s.relevo(risco, .12, .0035 * e, n); n = s.relevo(r2, .10, .003 * e, n)
     return s.set(Base_Color=cor, Metallic=1., Roughness=rug, Normal=n).m
 @material
-def gravacao(): s = Nos('gravacao'); f = s.ruido(40, 5); return s.set(Base_Color=s.rampa(f, (.35, (.012, .007, .003)), (.7, (.065, .035, .012))), Metallic=.35, Roughness=.72, Normal=s.relevo(f, .4, .01)).m
+def gravacao(e=1.): s = Nos('gravacao'); f = s.ruido(40, 5); return s.set(Base_Color=s.rampa(f, (.35, (.012, .007, .003)), (.7, (.065, .035, .012))), Metallic=.35, Roughness=.72, Normal=s.relevo(f, .4, .01 * e)).m
 @material
 def la(cor=(.0075, .0135, .031), esc=1.35, claro=1.):
     """sarja de lã do uniforme: trama tecida + fiapos"""
@@ -111,3 +111,96 @@ def render(arq, am=64, esc=1., corte=.02, olhar_='AgX - Medium High Contrast', e
     c.max_bounces = 6; c.diffuse_bounces = 3; c.glossy_bounces = 4; c.transmission_bounces = 6; c.sample_clamp_indirect = 6; c.caustics_reflective = c.caustics_refractive = False; r.use_persistent_data = True
     r.resolution_x = 1080; r.resolution_y = 1920; r.resolution_percentage = int(esc * 100); s.view_settings.view_transform = 'AgX'; s.view_settings.look = olhar_; s.view_settings.exposure = exp; r.filepath = arq; r.image_settings.file_format = 'PNG'
     import time; t = time.time(); bpy.ops.render.render(write_still=True); print('TEMPO', os.path.basename(arq), round(time.time() - t, 1), 's', flush=True)
+
+# ---------- plano-sequência ----------
+import numpy as np
+rampa = lambda t, a, b: clamp((t - a) / (b - a))
+sai = lambda k: 1 - (1 - k) ** 3
+entra = lambda k: k ** 3
+def trilho(ch, t):
+    """interpola [(tempo, (valores...)), ...] com velocidade contínua (Hermite monotônico): a câmera nunca para em seco nem passa do ponto"""
+    T = [c[0] for c in ch]
+    if t <= T[0]: return ch[0][1]
+    if t >= T[-1]: return ch[-1][1]
+    i = max(k for k in range(len(T)) if T[k] <= t); h = T[i + 1] - T[i]; u = (t - T[i]) / h; out = []
+    def m(k, j):
+        if k <= 0 or k >= len(T) - 1: return 0.
+        a, b = (ch[k][1][j] - ch[k - 1][1][j]) / (T[k] - T[k - 1]), (ch[k + 1][1][j] - ch[k][1][j]) / (T[k + 1] - T[k])
+        if a * b <= 0: return 0.
+        w1, w2 = 2 * (T[k + 1] - T[k]) + T[k] - T[k - 1], T[k + 1] - T[k] + 2 * (T[k] - T[k - 1]); return (w1 + w2) / (w1 / a + w2 / b)
+    for j in range(len(ch[0][1])): p, q = ch[i][1][j], ch[i + 1][1][j]; out.append((2 * u ** 3 - 3 * u * u + 1) * p + (u ** 3 - 2 * u * u + u) * h * m(i, j) + (-2 * u ** 3 + 3 * u * u) * q + (u ** 3 - u * u) * h * m(i + 1, j))
+    return tuple(out)
+def filma(cam, ch, t, foco=None, ab=None, rola=0.):
+    """chaves: (tempo, (x, y, z, alvo x, y, z, fov))"""
+    v = trilho(ch, t); cam.location = v[:3]; olhar(cam, v[3:6]); cam.data.angle = math.radians(v[6])
+    if rola: cam.rotation_euler = (cam.rotation_euler.to_matrix() @ Matrix.Rotation(rola, 3, 'Z')).to_euler()
+    if foco is not None: cam.data.dof.use_dof = True; cam.data.dof.focus_distance = max(.02, (Vector(foco) - cam.location).dot(cam.rotation_euler.to_matrix() @ Vector((0, 0, -1))))
+    if ab: cam.data.dof.aperture_fstop = max(.05, cam.data.lens / 1000 / (2 * ab))
+@material
+def esmalte(cor, nome='esmalte', rug=.22): s = Nos(nome); f = s.ruido(3, 5, .6); return s.set(Base_Color=s.mistura(s.rampa(f, (.3, 0.), (.75, .35)), cor, tuple(x * .55 for x in cor)), Roughness=s.mat('ADD', rug - .05, s.mat('MULTIPLY', f, .16)), Coat_Weight=.7, Coat_Roughness=.06, Normal=s.relevo(f, .12, .02)).m
+def letreiro(txt, alt, mat, prof=.3, fonte='gothic.ttf', pai=None, chanfro=.02, espaco=1.03, separado=False):
+    """palavra em 3D com altura de letra 'alt', de pé no plano XZ, base em z=0, centrada em x"""
+    f = bpy.data.fonts.load(os.path.join(PASTA, fonte), check_existing=True); c = bpy.data.curves.new(txt, 'FONT'); c.body = txt; c.font = f; c.size = 1; c.align_x = 'CENTER'; c.space_character = espaco; c.resolution_u = 8; o = bpy.data.objects.new(txt, c); poe(o); bpy.context.view_layer.update(); me = o.data; k = None
+    d = bpy.data.objects.new('H', bpy.data.curves.new('H', 'FONT')); d.data.body = 'H'; d.data.font = f; d.data.size = 1; poe(d); bpy.context.view_layer.update(); k = alt / d.dimensions.y; bpy.data.objects.remove(d); c.size = k; c.extrude = alt * prof / 2; c.bevel_depth = alt * chanfro; c.bevel_resolution = 4; bpy.context.view_layer.update()
+    m = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); m.transform(Matrix.Rotation(PI / 2, 4, 'X')); m.materials.clear(); m.materials.append(mat); m.shade_smooth_by_angle(math.radians(35)) if hasattr(m, 'shade_smooth_by_angle') else None
+    return poe(bpy.data.objects.new(txt, m), pai)
+class Agua:
+    """superfície do mar: malha deslocada por ondas e anéis de impacto; espuma por vértice"""
+    def __init__(s, tam=(60, 60), n=(260, 260), centro=(0, 0), z=0., escala=1., cor=(.004, .014, .020), dens=1.):
+        X, Y = np.meshgrid(np.linspace(-1, 1, n[0]), np.linspace(-1, 1, n[1])); f = lambda u: np.sign(u) * np.abs(u) ** dens; s.x = (f(X) * tam[0] / 2 + centro[0]).ravel(); s.y = (f(Y) * tam[1] / 2 + centro[1]).ravel(); s.z0, s.e = z, escala; nx = n[0]
+        s.o = malha('agua', list(zip(s.x.tolist(), s.y.tolist(), [z] * len(s.x))), [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(n[1] - 1) for i in range(nx - 1)], None); a = s.o.data.attributes.new('espuma', 'FLOAT', 'POINT'); m = Nos('mar'); s.m = m
+        s.w = m.no('ShaderNodeValue'); p = m.obj((1 / escala,) * 3); no4 = lambda e, d, r: (lambda q: q.outputs[0])(m.no('ShaderNodeTexNoise', {'Vector': p, 'Scale': e, 'Detail': d, 'Roughness': r, 'W': s.w.outputs[0]}, noise_dimensions='4D'))
+        at = m.no('ShaderNodeAttribute'); at.attribute_name = 'espuma'; es = m.mat('MULTIPLY', at.outputs['Fac'], m.rampa(no4(3.5, 8, .7), (.35, 0.), (.62, 1.))); s.fz = m.no('ShaderNodeValue'); s.fz.outputs[0].default_value = 1.; h = m.mat('ADD', m.mat('MULTIPLY', no4(.55, 3, .5), 1.), m.mat('MULTIPLY', no4(2.6, 5, .6), .28)); bp = m.no('ShaderNodeBump', {'Height': h, 'Distance': .20 * escala}); m.liga(m.mat('MULTIPLY', s.fz.outputs[0], .55), bp.inputs['Strength'])
+        m.set(Base_Color=m.mistura(es, cor, (.75, .82, .85)), Roughness=m.mistura(es, (.045,) * 3, (.6,) * 3), IOR=1.333, Normal=bp.outputs[0], Specular_IOR_Level=.5); s.o.data.materials.append(m.m)
+    def move(s, t, ondas=.06, aneis=(), espuma=None, forca=1.):
+        """aneis = [(x, y, instante, altura)]"""
+        z = np.zeros_like(s.x); es = np.zeros_like(s.x)
+        for k, (dx, dy, L, v) in enumerate(((.9, .4, 7., 1.1), (-.5, .85, 4.3, .9), (.2, -1, 2.6, .8), (.75, -.6, 1.7, .7))): z += ondas * (.55 ** k) * np.sin((s.x * dx + s.y * dy) / s.e * 2 * PI / L + v * t * 2 + k * 1.7)
+        for x, y, t0, a in aneis:
+            q = t - t0
+            if q <= 0: continue
+            r = np.hypot(s.x - x, s.y - y) / s.e; fr = 3.2 * q; env = np.exp(-((r - fr * .8) / (.7 + .9 * q)) ** 2) * np.exp(-q * .9); z += a * env * np.cos((r - fr) * 3.1); es += np.clip(env * 1.1, 0, 1) * np.exp(-q * .8)
+        if espuma is not None: es += espuma(s.x, s.y)
+        co = np.empty(len(s.x) * 3, np.float32); co[0::3] = s.x; co[1::3] = s.y; co[2::3] = s.z0 + z * s.e; me = s.o.data; me.vertices.foreach_set('co', co); me.attributes['espuma'].data.foreach_set('value', np.clip(es, 0, 1).astype(np.float32)); me.update(); s.w.outputs[0].default_value = t * .55; s.fz.outputs[0].default_value = forca
+class Gotas:
+    """respingos: gotas em voo balístico a partir de um impacto"""
+    def __init__(s, n, centro, t0, vel=4., raio=.035, sem=1, larg=.6, g=9.8, z=0.):
+        rd = random.Random(sem); m = Nos('gota'); m.set(Base_Color=(.85, .92, .95), Roughness=.05, Transmission_Weight=.92, IOR=1.33); b = torno('gt', [(math.sin(a) or 1e-4, -math.cos(a)) for a in (PI * i / 9 for i in range(10))], m.m, 12); me = b.data; bpy.data.objects.remove(b); s.L = []; s.t0, s.g, s.z = t0, g, z
+        for i in range(n): o = poe(bpy.data.objects.new('gota', me)); a = rd.uniform(0, 2 * PI); v = vel * rd.uniform(.25, 1) ** .8; ab = rd.uniform(.08, .5); s.L.append((o, Vector(centro) + Vector((rd.uniform(-larg, larg), rd.uniform(-.1, .1) * larg, 0)), Vector((math.cos(a) * v * ab, math.sin(a) * v * ab, v)), raio * rd.uniform(.25, 1.) ** 1.6, rd.uniform(0, .12)))
+    def move(s, t):
+        for o, p, v, r, d in s.L:
+            q = t - s.t0 - d; w = p + v * q - Vector((0, 0, s.g * q * q / 2)); viva = q > 0 and w.z > s.z - .1; o.hide_render = o.hide_viewport = not viva
+            if viva: vz = (v - Vector((0, 0, s.g * q))); o.location = w; e = 1 + min(1.6, vz.length * .10); o.scale = (r, r, r * e); o.rotation_euler = vz.to_track_quat('Z', 'Y').to_euler()
+def ceu(arq, forca=1., giro=0.): mundo(forca=forca, hdr=os.path.join(os.environ.get('PC_PH', ''), 'hdr', arq + '.hdr'), giro=giro)
+def objeto(nome, pai=None, so=None):
+    """traz um objeto do Poly Haven (CC0) preso a um vazio na origem"""
+    p = os.path.join(os.environ.get('PC_PH', ''), nome, nome + '.blend'); g = vazio(nome, pai)
+    with bpy.data.libraries.load(p) as (a, b): b.objects = [o for o in a.objects if not so or o in so]
+    for o in b.objects:
+        poe(o)
+        if o.parent is None: o.parent = g
+    return g, list(b.objects)
+def tex(nome, esc=(1, 1, 1), rot=(0, 0, 0), tom=(1, 1, 1), rug=1., rel=1., uv=False, verniz=0., coord='Object', escuro=1.):
+    """material com textura do Poly Haven (cor, aspereza e relevo), em coordenadas do objeto"""
+    s = Nos(nome); d = os.path.join(os.environ.get('PC_PH', ''), 'tex', nome); v = s.obj(esc, rot, uv)
+    im = lambda k, cor: (lambda n: (setattr(n, 'image', bpy.data.images.load(d + '_' + k + '.jpg', check_existing=True)), setattr(n.image.colorspace_settings, 'name', 'sRGB' if cor else 'Non-Color'), n.outputs[0])[2])(s.no('ShaderNodeTexImage', {'Vector': v}, projection='BOX', projection_blend=.15))
+    c = s.mistura(1., im('cor', True), tuple(x * escuro for x in tom), 'MULTIPLY'); r = s.mat('MULTIPLY', im('rug', False), rug, lim=True); n = s.relevo(im('alt', False), .5 * rel, .01); return s.set(Base_Color=c, Roughness=r, Normal=n, Coat_Weight=verniz, Coat_Roughness=.15).m
+def movimento(anima, t, movem, dt):
+    """dois instantes viram quadros-chave: o Cycles calcula o borrão entre eles (dt = tempo de obturador)"""
+    sc = bpy.context.scene; alvo = []
+    for o in movem:
+        if o.type == 'ARMATURE': alvo += [(b, ('location', 'rotation_euler')) for b in o.pose.bones]
+        alvo.append((o, ('location', 'rotation_euler', 'scale')))
+        if o.type == 'CAMERA': alvo.append((o.data, ('sensor_height', 'lens')))
+    for fr, q in ((1, t - dt / 2), (3, t + dt / 2)):
+        anima(q)
+        for a, ps in alvo: [a.keyframe_insert(p, frame=fr) for p in ps]
+    for ac in bpy.data.actions:
+        for cv in fcurvas(ac): [setattr(k, 'interpolation', 'LINEAR') for k in cv.keyframe_points]
+    sc.frame_set(2); sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 2.
+def fcurvas(ac):
+    if hasattr(ac, 'fcurves'): return list(ac.fcurves)
+    return [c for l in ac.layers for st in l.strips for b in st.channelbags for c in b.fcurves]
+def solta_movimento():
+    for ac in list(bpy.data.actions): bpy.data.actions.remove(ac)
+    bpy.context.scene.render.use_motion_blur = False

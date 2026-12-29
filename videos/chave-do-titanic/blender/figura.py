@@ -7,9 +7,9 @@ from mathutils.bvhtree import BVHTree
 CORPO = os.environ.get('PC_CORPO', '')
 DEDOS = {'polegar': (359, 285, 284), 'indicador': (278, 283, 282), 'medio': (277, 279, 272), 'anelar': (280, 274, 275), 'minimo': (281, 286, 276)}
 @material
-def pele():
+def pele(tom=1., cabelo=(.020, .012, .008)):
     s = Nos('pele'); v = s.obj(); a, p = s.ruido(9, 5, .6, v), s.ruido(420, 2, .6, v); z = s.no('ShaderNodeVertexColor'); z.layer_name = 'tinta'; m = s.no('ShaderNodeSeparateColor', {'Color': z.outputs[0]})
-    c = s.mistura(s.rampa(a, (.3, 0.), (.75, .45)), (.50, .275, .185), (.56, .27, .19)); c = s.mistura(m.outputs[0], c, (.50, .155, .115)); cab = s.ruido(60, 4, .7, s.obj((1, 1, .16))); c = s.mistura(m.outputs[1], c, s.rampa(cab, (.35, (.010, .006, .004)), (.7, (.055, .032, .018))))
+    c = s.mistura(s.rampa(a, (.3, 0.), (.75, .45)), (.50 * tom, .275 * tom, .185 * tom), (.56 * tom, .27 * tom, .19 * tom)); c = s.mistura(m.outputs[0], c, (.50 * tom, .155 * tom, .115 * tom)); cab = s.ruido(60, 4, .7, s.obj((1, 1, .16))); c = s.mistura(m.outputs[1], c, s.rampa(cab, (.35, tuple(x * .5 for x in cabelo)), (.7, tuple(x * 2.4 for x in cabelo))))
     n = s.relevo(p, .10, .0006); n = s.relevo(s.mat('MULTIPLY', cab, m.outputs[1]), .6, .003, n)
     s.set(Base_Color=c, Roughness=s.mat('ADD', .43, s.mat('MULTIPLY', m.outputs[1], .15)), Normal=n, Subsurface_Weight=.22, Subsurface_Radius=(.012, .005, .003), Subsurface_Scale=1., Specular_IOR_Level=.45, Coat_Weight=.06, Coat_Roughness=.35); return s.m
 @material
@@ -24,7 +24,9 @@ def pano(cor, esc=60., rug=.85, brilho=.12):
 @material
 def liso(nome, cor, rug=.4, metal=0., verniz=0.):
     s = Nos(nome); f = s.ruido(30, 5, .6); return s.set(Base_Color=cor, Metallic=metal, Roughness=s.mat('ADD', rug - .06, s.mat('MULTIPLY', f, .14)), Coat_Weight=verniz, Coat_Roughness=.12, Normal=s.relevo(f, .05, .002)).m
-azul = lambda: pano((.012, .020, .043)); calca_m = lambda: pano((.010, .016, .034)); branco = lambda: pano((.72, .73, .72), 90., .8, .1); ouro = lambda: liso('ouro', (.83, .56, .20), .26, 1.); couro = lambda: liso('couro', (.012, .012, .014), .22, 0., .7)
+azul = lambda: pano((.012, .020, .043)); calca_m = lambda: pano((.010, .016, .034));
+COR = {'oficial': ((.012, .020, .043), (.010, .016, .034)), 'vigia': ((.016, .022, .036), (.020, .021, .024)), 'terno': ((.050, .036, .026), (.044, .032, .024))}
+branco = lambda: pano((.72, .73, .72), 90., .8, .1); ouro = lambda: liso('ouro', (.83, .56, .20), .26, 1.); couro = lambda: liso('couro', (.012, .012, .014), .22, 0., .7)
 
 def _aplica(o, *mods):
     """aplica modificadores (tipo, {opções}) de uma vez"""
@@ -52,14 +54,25 @@ def _preso(m):
     for l in [l for l in t.links if l.from_node.type == 'TEX_COORD' and l.from_socket.name == 'Object']: t.links.new(a.outputs['Vector'], l.to_socket)
     return c
 class Oficial:
-    def __init__(s, nome='oficial'):
+    def __init__(s, nome='oficial', roupa='oficial', rosto=(1., 1., 1.), tom=1., cabelo=(.020, .012, .008), barba=None, triste=0., bone=True):
+        """roupa: oficial | vigia | terno; rosto = (nariz, queixo, orelhas); tom = cor da pele; barba: None | 'bigode' | 'cheia'"""
+        s.roupa_, s.rosto_, s.barba, s.cabelo, s.triste, s.bone = roupa, rosto, barba, cabelo, triste, bone
         with bpy.data.libraries.load(CORPO) as (a, b): b.objects = [n for n in a.objects if n.startswith('GEO-body_male_stylized')]
-        obs = {o.name.split('.')[1] + o.name.split('.')[2][0] if '.eye' in o.name else 'corpo': o for o in b.objects}; s.c = c = obs['corpo']; [poe(o) for o in obs.values()]; c.location = (0, 0, 0); s.nome = nome; me = c.data; me.materials.clear(); me.materials.append(pele()); me.shade_smooth()
+        obs = {o.name.split('.')[1] + o.name.split('.')[2][0] if '.eye' in o.name else 'corpo': o for o in b.objects}; s.c = c = obs['corpo']; [poe(o) for o in obs.values()]; c.location = (0, 0, 0); s.nome = nome; me = c.data; me.materials.clear(); me.materials.append(pele(tom, cabelo)); me.shade_smooth(); s._feicao(me)
         s.v = v = np.array([p.co[:] for p in me.vertices]); fs = np.empty(len(me.polygons), int); me.attributes['.sculpt_face_set'].data.foreach_get('value', fs); s.set = {}
         for p, k in zip(me.polygons, fs): s.set.setdefault(int(k), set()).update(p.vertices)
         s._esqueleto(); s._pesos(); s._roupa(); s._rosto(obs)
         # some com o corpo que a farda cobre
         cob = {k for k in s.set if k in (256, 257, 258, 259, 260, 263, 262, 288, 316, 317, 318, 319, 320, 321, 322)}; bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); cen = [f.calc_center_median() for f in bm.faces]; fora = [bm.faces[i] for i, k in enumerate(fs) if (int(k) in cob and not (int(k) == 262 and cen[i].z < .96)) or cen[i].z > 1.735 or (1.0 < cen[i].z < 1.462)]; bmesh.ops.delete(bm, geom=fora, context='FACES'); bm.to_mesh(me); bm.free(); s._repouso(c)
+    def _feicao(s, me):
+        nz, qx, orl = s.rosto_
+        for p in me.vertices:
+            c = p.co; x, y, z = c
+            if z < 1.45: continue
+            k = math.exp(-(x / .030) ** 2 - ((z - 1.592) / .026) ** 2) * clamp((-y - .115) / .03); c.y += (y + .125) * (nz - 1) * k; c.x *= 1 + (nz - 1) * .7 * k
+            k = clamp((1.575 - z) / .05) * clamp((z - 1.47) / .03) * clamp((-y + .02) / .05); c.x *= 1 + (qx - 1) * k; c.y -= .03 * (qx - 1) * k * clamp(-y / .1)
+            k = clamp((abs(x) - .098) / .012) * clamp((.045 - abs(y + .004)) / .01); c.x -= math.copysign((abs(x) - .098) * (1 - orl) * k, x)
+            if s.triste: a = abs(x); k = math.exp(-((a - .034) / .013) ** 2 - ((z - 1.541) / .012) ** 2) * (y < -.09); c.z -= .0085 * k * s.triste; k = math.exp(-((a - .040) / .034) ** 2 - ((z - 1.655) / .013) ** 2) * (y < -.08); c.z -= (.0055 * k) * s.triste * (.4 + a / .04 * .6)
     def _elo(s, a, b, lado=1): i = [k for k in s.set[a] & s.set[b] if s.v[k, 0] * lado > 0]; return Vector(s.v[i].mean(0))
     def _esqueleto(s):
         A = bpy.data.armatures.new(s.nome); s.a = poe(bpy.data.objects.new(s.nome, A)); bpy.context.view_layer.objects.active = s.a; bpy.ops.object.mode_set(mode='EDIT'); E = A.edit_bones; s.J = J = {}
@@ -92,6 +105,7 @@ class Oficial:
     def _raio(s, z, sets, jan=.018):
         I = np.array([i for k in sets for i in s.set[k]]); P = s.v[I]; P = P[np.abs(P[:, 2] - z) < jan]; q = np.arctan2(P[:, 1] + .015, P[:, 0]); r = np.hypot(P[:, 0], P[:, 1] + .015); T = np.linspace(-PI, PI, 72, False); out = np.array([max([x for x, a in zip(r, q) if abs((a - t + PI) % (2 * PI) - PI) < .16] or [0]) for t in T]); g = np.exp(-(np.arange(-9, 10) / 3.) ** 2); g /= g.sum(); return np.convolve(np.r_[out[-9:], out, out[:9]], g, 'valid')
     def _roupa(s):
+        A_, C_ = COR[s.roupa_]; azul, calca_m = (lambda: pano(A_)), (lambda: pano(C_)); of = s.roupa_ == 'oficial'; vg = s.roupa_ == 'vigia'
         T = np.linspace(-PI, PI, 72, False); anel = lambda r, z: [(math.cos(t) * a, math.sin(t) * a - .015, z) for t, a in zip(T, r)]; J = s.J
         # paletó: tronco + mangas fundidos numa peça só
         zs = np.linspace(.745, 1.445, 36); R = np.array([s._raio(z, (259, 258, 256) if z < 1.33 else (259, 6)) for z in zs]); g = np.exp(-(np.arange(-4, 5) / 1.8) ** 2); g /= g.sum(); R = np.apply_along_axis(lambda c: np.convolve(np.r_[[c[0]] * 4, c, [c[-1]] * 4], g, 'valid'), 0, R); folga = np.interp(zs, [.745, .9, 1.04, 1.25, 1.38, 1.445], [.040, .028, .024, .024, .016, .006]); an = [anel(r + f, z) for r, f, z in zip(R, folga, zs)]; pcs = [_loft('t', an)]
@@ -115,13 +129,17 @@ class Oficial:
         def volta(nome, pts, mat, r0, r1): a = [[(math.cos(t) * r, math.sin(t) * r * .98 - .005 + dy, z - .030 * max(0, -math.sin(t)) ** 2) for t in T] for r, z, dy in pts]; return _aplica(_loft(nome, a, False), ('SOLIDIFY', dict(thickness=.004, offset=0))) if mat is None else (lambda o: (o.data.materials.append(mat), _aplica(o, ('SOLIDIFY', dict(thickness=.004, offset=0))))[1])(_loft(nome, a, False))
         s.veste(volta('colarinho', [(.071, 1.440, .012), (.068, 1.470, .006), (.067, 1.494, .0), (.070, 1.497, .0), (.076, 1.470, .006)], branco(), 0, 0), 'pescoco'); s.veste(volta('gola', [(.074, 1.445, .014), (.074, 1.472, .010), (.079, 1.480, .010), (.090, 1.462, .014), (.104, 1.436, .018)], azul(), 0, 0), 'peito')
         no = torno('no', curva([(0, -.016), (.010, -.014), (.015, .004), (.017, .013), (0, .018)], 20), liso('seda', (.010, .012, .018), .35), 24); no.data.transform(Matrix.Translation((0, -.094, 1.437)) @ Matrix.Diagonal((1, .7, 1, 1))); s.veste(no, 'peito')
+        if vg:                                                                             # cachecol de lã em duas voltas
+            tr_ = pano((.13, .030, .022), 34., .95, .3)
+            for q, (r0, z0, inc, esp) in enumerate(((.090, 1.462, .30, .024), (.095, 1.436, .22, .025))): cx_ = _cano('cachecol', [(math.cos(a) * r0 * 1.05, math.sin(a) * r0 * 1.0 - .012, z0 + inc * .1 * math.sin(a + q)) for a in np.linspace(-PI / 2 + q, 1.5 * PI + q, 26)], [esp] * 26, 18, 1.25); cx_.data.materials.append(tr_); s.veste(cx_, 'pescoco' if q == 0 else 'peito')
+            pt_ = _cano('ponta', [(.030, -.100, 1.43), (.040, -.150, 1.38), (.050, -.158, 1.28), (.052, -.150, 1.18)], [.018, .030, .034, .034], 18, .35); pt_.data.materials.append(tr_); s.veste(pt_, 'peito')
         # botões e galões
         bt = [(0, .0058)] + [(.0118 * math.sin(a), .0010 + .0048 * math.cos(a)) for a in (PI / 2 * i / 8 for i in range(1, 8))] + [(.0125, .0004), (.0138, .0012), (.0142, .0), (.0135, -.0015), (.0, -.0015)]
         for z in (1.185, 1.085, .985, .885):
-            for x in (-.058, .066): h = bv.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0))); b = torno('botao', bt, ouro(), 32); b.data.transform(Matrix.Translation(h[0] + h[1] * .0065) @ h[1].to_track_quat('Z', 'Y').to_matrix().to_4x4()); s.veste(b)
+            for x in (-.058, .066): h = bv.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0))); b = torno('botao', bt, ouro() if of else liso('chifre', (.03, .02, .015), .35), 32); b.data.transform(Matrix.Translation(h[0] + h[1] * .0065) @ h[1].to_track_quat('Z', 'Y').to_matrix().to_4x4()); s.veste(b)
         for L, k in (('.L', 1), ('.R', -1)):
             c, p = J['ante' + L][0], J['mao' + L][0]; d = (p - c).normalized()
-            for q in (.030, .046): o = p - d * q; a = d.cross(Vector((0, 1, 0))).normalized(); b = d.cross(a); lin = []; [lin.append((lambda h: tuple(h[0] + h[1] * .0012))(bv.find_nearest(o + (a * math.cos(t) + b * math.sin(t)) * .09))) for t in np.linspace(0, 2 * PI, 64, False)]; g_ = tubo('galao', lin, .0036, ouro(), None, True, 4); m_ = bpy.data.meshes.new_from_object(g_.evaluated_get((bpy.context.view_layer.update(), bpy.context.evaluated_depsgraph_get())[1])); bpy.data.objects.remove(g_); gl = poe(bpy.data.objects.new('galao', m_)); m_.shade_smooth(); s.veste(gl, 'ante' + L)
+            for q in ((.030, .046) if of else ()): o = p - d * q; a = d.cross(Vector((0, 1, 0))).normalized(); b = d.cross(a); lin = []; [lin.append((lambda h: tuple(h[0] + h[1] * .0012))(bv.find_nearest(o + (a * math.cos(t) + b * math.sin(t)) * .09))) for t in np.linspace(0, 2 * PI, 64, False)]; g_ = tubo('galao', lin, .0036, ouro(), None, True, 4); m_ = bpy.data.meshes.new_from_object(g_.evaluated_get((bpy.context.view_layer.update(), bpy.context.evaluated_depsgraph_get())[1])); bpy.data.objects.remove(g_); gl = poe(bpy.data.objects.new('galao', m_)); m_.shade_smooth(); s.veste(gl, 'ante' + L)
             cos = torno('forro', [(.046, -.004), (.049, .0), (.049, .004)], couro(), 40)
             bpy.data.objects.remove(cos)
         # barra do paletó aberta: tira a tampa de baixo e dá espessura
@@ -167,7 +185,20 @@ class Oficial:
                 if not h[0]: continue
                 d = Vector((k * (.5 + u), 0, .75 * (1 - u * 1.3))).normalized(); sp = cu.splines.new('POLY'); sp.points.add(2); c0 = rd.uniform(.007, .012)
                 for j, q in enumerate(sp.points): f = j / 2; q.co = (*(h[0] + d * c0 * f + h[1] * (.0008 + .0022 * f * (1 - f * .5))), 1); q.radius = 1 - f * .75
-        cu.materials.append(liso('pelo', (.020, .012, .008), .5)); o = poe(bpy.data.objects.new('fios', cu)); bpy.context.view_layer.update(); m = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); s.veste(poe(bpy.data.objects.new('sobrancelha', m)), 'cabeca')
+        def fio(h, d, c0, r=.0006, caido=.0):
+            sp = cu.splines.new('POLY'); sp.points.add(3)
+            for j, q in enumerate(sp.points): f = j / 3; q.co = (*(h[0] + d * c0 * f + h[1] * (.0008 + .0040 * f * (1 - f * .6)) + Vector((0, 0, -caido * c0 * f * f))), 1); q.radius = (1 - f * .75) * r / .00055
+        if s.barba:
+            for i in range(1500): x = rd.uniform(-.036, .036); z = 1.5605 - .008 * (abs(x) / .036) ** 1.5 + rd.uniform(-.0055, .0060); h = bv.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0))); h[0] and fio(h, Vector((math.copysign(.9, x) * min(1, abs(x) / .01), -.1, -.55)).normalized(), rd.uniform(.010, .016), caido=.3)
+        if s.barba == 'cheia':
+            for i in range(9000):
+                a = rd.uniform(-1.95, 1.95); z = rd.uniform(1.475, 1.60); lim = lerp(1.520, 1.612, clamp((abs(a) - .35) / 1.1)); bx = math.sin(a); 
+                if z > lim or (abs(a) < .42 and 1.527 < z): continue
+                o_ = Vector((bx * .4, -.03 - math.cos(a) * .4, z)); h = bv.ray_cast(o_, (Vector((0, -.03, z)) - o_).normalized())
+                if h[0] and h[0].z < 1.63: fio(h, Vector((bx * .25, -.25, -1)).normalized(), rd.uniform(.014, .024), .0007, .2)
+        cu.materials.append(liso('pelo%.3f' % s.cabelo[0], tuple(x * (1.6 if s.barba else 1) for x in s.cabelo), .5)); o = poe(bpy.data.objects.new('fios', cu)); bpy.context.view_layer.update(); m = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); s.veste(poe(bpy.data.objects.new('sobrancelha', m)), 'cabeca')
+        if not s.bone: return
+        if s.roupa_ != 'oficial': return s._gorro()
         # quepe
         T = [2 * PI * i / 96 for i in range(96)]; cy = -.020; M = Matrix.Translation((0, 0, 1.690)) @ Matrix.Rotation(-.10, 4, 'X') @ Matrix.Translation((0, 0, -1.690)); s.quepe = []
         def an(rx, ry, z, dz=0, dy=0): return [tuple(M @ Vector((math.cos(t) * rx, math.sin(t) * ry + cy + dy, z + dz * -math.sin(t)))) for t in T]
@@ -189,7 +220,31 @@ class Oficial:
         pts = lambda P: [tuple(F0 @ Vector((x, -.001, z))) for x, z in P]
         for o in lou: s.quepe.append(s.veste(o, 'cabeca'))
         for P, r, fe in (([(0, -.0075), (0, .0065)], .0011, 0), ([(-.0042, .0035), (.0042, .0035)], .0009, 0), ([(.0062 * math.cos(a), -.002 + .0062 * math.sin(a)) for a in (PI + PI * i / 14 for i in range(15))], .0011, 0), ([(.0017 * math.cos(a), .0082 + .0017 * math.sin(a)) for a in (2 * PI * i / 14 for i in range(14))], .0007, 1)): solido(tubo('ancora', pts(P), r, ouro(), None, bool(fe), 4))
+    def _gorro(s):
+        T = [2 * PI * i / 120 for i in range(120)]
+        if s.roupa_ == 'vigia':                                                              # gorro de tricô com barra dobrada
+            m = Nos('trico' + s.nome); at = m.obj((1, 1, 1)); w = m.no('ShaderNodeTexWave', {'Vector': at, 'Scale': 1.}, wave_type='BANDS').outputs[1]; f = m.ruido(240, 3, .7); m.set(Base_Color=m.mistura(f, (.012, .018, .032), (.035, .048, .078)), Roughness=.95, Normal=m.relevo(f, .5, .002), Sheen_Weight=.4); m = m.m
+            perf = curva([(.1075, .1265, 1.672), (.1150, .1340, 1.676), (.1165, .1355, 1.700), (.1140, .1330, 1.722), (.1085, .1275, 1.724), (.1100, .1290, 1.745), (.1020, .1200, 1.785), (.080, .095, 1.818), (.045, .054, 1.836), (.001, .001, 1.840)], 70)
+            an = [[(math.cos(t) * a * (1 + .010 * math.cos(60 * t) * min(1, a / .06)), math.sin(t) * b * (1 + .010 * math.cos(60 * t) * min(1, a / .06)) - .018, z - .022 * math.sin(t) * -1 * .4 + .0015 * math.sin(z * 900)) for t in T] for a, b, z in perf]; o = _loft('gorro', an, False); o.data.materials.append(m); s.veste(o, 'cabeca'); return
+        m = pano((.060, .046, .034), 60.); M = Matrix.Translation((0, 0, 1.69)) @ Matrix.Rotation(-.12, 4, 'X') @ Matrix.Translation((0, 0, -1.69))    # boina de aba
+        perf = curva([(.108, .127, 1.688, 0, 0), (.112, .131, 1.700, 0, 0), (.135, .158, 1.722, .004, -.012), (.138, .166, 1.742, .010, -.018), (.118, .145, 1.764, .016, -.014), (.07, .09, 1.776, .012, -.008), (.001, .001, 1.779, .006, -.004)], 50); o = _loft('boina', [[tuple(M @ Vector((math.cos(t) * a, math.sin(t) * b - .020 + dy, z + dz * math.sin(t) * -1 * -1 + .004 * noise.noise(Vector((math.cos(t) * a * 30, math.sin(t) * b * 30, z * 30))))) ) for t in T] for a, b, z, dz, dy in perf], False); o.data.materials.append(m); s.veste(o, 'cabeca')
+        nu, nw = 40, 8; V = []
+        for j in range(nw + 1):
+            for i in range(nu + 1): u = i / nu - .5; a = -PI / 2 + u * 2.1; w = j / nw; al = .050 * max(0, math.cos(u * PI)) ** .6; V.append(tuple(M @ Vector((math.cos(a) * (.110 + al * w * .8), math.sin(a) * (.129 + al * w) - .020, 1.692 - .020 * w ** 1.3 * al / .05))))
+        ab = malha('aba', V, [(j * (nu + 1) + i, j * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i) for j in range(nw) for i in range(nu)], m); _aplica(ab, ('SOLIDIFY', dict(thickness=.007, offset=0)), ('BEVEL', dict(width=.002, segments=3))); s.veste(ab, 'cabeca')
     # ---------- pose ----------
+    def alcanca(s, L, alvo, cotovelo=(0, 0, -1), palma=None, dedos=None):
+        """leva o pulso até 'alvo' (mundo); cotovelo = para onde o cotovelo aponta; palma e dedos = direções (mundo) da palma e dos dedos"""
+        bpy.context.view_layer.update(); W = s.a.matrix_world; inv = W.inverted(); R3 = inv.to_3x3(); T = inv @ Vector(alvo); o = s.p['braco' + L].head.copy(); a, b = s.p['braco' + L].bone.length, s.p['ante' + L].bone.length; d = T - o; n = clamp(d.length, abs(a - b) + .01, (a + b) * .998); u = d.normalized(); T = o + u * n
+        cv = R3 @ Vector(cotovelo); cv = (cv - u * cv.dot(u)).normalized(); ca = clamp((a * a + n * n - b * b) / (2 * a * n), -1, 1); E = o + u * a * ca + cv * a * math.sqrt(1 - ca * ca)
+        def poe_(nm, y, z, loc): y = y.normalized(); z = (z - y * z.dot(y)).normalized(); x = y.cross(z); M = Matrix((x, y, z)).transposed().to_4x4(); M.translation = loc; s.p[nm].matrix = M; bpy.context.view_layer.update()
+        fr = -cv; poe_('braco' + L, E - o, fr, o); poe_('ante' + L, T - E, fr, E)
+        if palma is not None: dd = R3 @ Vector(dedos) if dedos is not None else T - E; poe_('mao' + L, dd, R3 @ Vector(palma), T)
+    def ponta(s, L, dedo='indicador', j='3'): return s.a.matrix_world @ s.p[dedo + j + L].tail
+    def olha(s, alvo, peso=1., torce=.35):
+        """vira pescoço e cabeça para um ponto do mundo"""
+        bpy.context.view_layer.update(); q = s.p['cabeca']; B = (s.a.matrix_world @ s.p['peito'].matrix @ s.p['peito'].bone.matrix_local.inverted()).to_3x3(); d = B.inverted() @ (Vector(alvo) - s.a.matrix_world @ (q.head + Vector((0, 0, .1)))); d.normalize(); yaw = clamp(math.atan2(d.x, -d.y), -1.2, 1.2) * peso; pit = clamp(math.asin(-d.z), -.6, .8) * peso
+        s.rot('pescoco', pit * torce, -yaw * torce, 0); s.rot('cabeca', pit * (1 - torce), -yaw * (1 - torce), 0)
     def zera(s):
         for b in s.p: b.rotation_euler = (0, 0, 0); b.location = (0, 0, 0)
     def rot(s, n, x=0, y=0, z=0): s.p[n].rotation_euler = (x, y, z)
@@ -201,16 +256,15 @@ class Oficial:
         q, j, t = s.J['coxa' + L][0], s.J['canela' + L][0], s.J['pe' + L][0]; a, b = (j - q).length, (t - j).length; dy, dz = alvo[0] - q.y - quad[1], alvo[1] - q.z - quad[2]; d = clamp(math.hypot(dy, dz), .1, (a + b) * .9995); th = math.atan2(-dy, -dz); k0 = lambda u, v: math.atan2(-(v.y - u.y), -(v.z - u.z)); ang = math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)); jo = math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1)); h = th + ang; c = h - (PI - jo)
         s.rot('coxa' + L, h - k0(q, j)); s.rot('canela' + L, (c - k0(j, t)) - (h - k0(q, j))); s.rot('pe' + L, pe - (c - k0(j, t))); s.rot('bico' + L, bico)
 def _solta(o): m = o.matrix_world.copy(); bpy.context.view_layer.update(); m = o.matrix_world.copy(); o.parent = None; o.data.transform(m); o.matrix_world = Matrix(); return o
-def passo(o, d, incl=0., C=1.24, apoio=.60, giro=.13, quad=-.045):
-    """um instante da caminhada: d = distância andada; incl = descida (rad). Devolve a altura do quadril em relação ao chão sob ele"""
-    f = d / C; baixo = quad - .020 * (1 - math.cos(4 * PI * f)) / 2 - .02 * math.tan(incl); osc = math.sin(2 * PI * f); o.p['quadril'].location = (0, 0, 0); fator = math.tan(incl)
+def passo(o, d, chao=lambda x: 0., C=1.24, apoio=.60, giro=.13, quad=-.045, peso=1.):
+    """um instante da caminhada: d = distância andada, chao(d) = altura do piso; peso 0 = parado de pé. Devolve (altura do quadril em relação ao piso sob ele, balanço)"""
+    f = d / C; h0 = chao(d); inc = lambda x: math.atan((chao(x - .05) - chao(x + .05)) / .1); incl = inc(d); baixo = (quad - .020 * (1 - math.cos(4 * PI * f)) / 2 - .02 * math.tan(incl)) * peso - .006; osc = math.sin(2 * PI * f) * peso; o.p['quadril'].location = (0, 0, 0)
     for L, df in (('.L', 0.), ('.R', .5)):
         p = (f + df) % 1.
         if p < apoio: rel = lerp(.5 * apoio, -.5 * apoio, p / apoio) * C; pt = lerp(.32, 0, suave(clamp(p / .10))) - .75 * suave(clamp((p - .38) / (apoio - .38))) ** 1.4; alt = 0
         else: u = (p - apoio) / (1 - apoio); rel = lerp(-.5 * apoio, .5 * apoio, u * u * (3 - 2 * u) * .75 + u * .25) * C; pt = lerp(-.75, .32, suave(clamp(u * 1.15))); alt = .075 * math.sin(PI * u) ** 1.2
-        cal, bal = .062, .125                                                             # calcanhar e bola do pé em relação ao tornozelo
-        y0 = -rel; z0 = -fator * rel; a = pt - incl
-        if pt < 0: py, pz = y0 - bal * math.cos(incl), z0 - bal * math.sin(incl) + .0; ank = (py + bal * math.cos(a) + .085 * math.sin(a), pz - bal * math.sin(a) + .085 * math.cos(a))
-        else: py, pz = y0 + cal * math.cos(incl), z0 + cal * math.sin(incl); ank = (py - cal * math.cos(a) + .085 * math.sin(a), pz + cal * math.sin(a) + .085 * math.cos(a))
-        bico = max(0, -pt) * (1.12 if p < apoio else 1 - suave(clamp((p - apoio) / (1 - apoio) * 2.2))); ank = (ank[0], ank[1] + .10 * max(0, -pt) ** 2 * (.35 if p < apoio else 0)); o.perna(L, (ank[0], ank[1] + alt - baixo), a, bico=bico)
-    o.rot('quadril', 0, giro * osc * .5, .03 * osc); o.rot('coluna', .05, -giro * osc * .8, -.03 * osc); o.rot('peito', .03, -giro * osc * .7, -.01 * osc); return baixo, osc
+        rel *= peso; pt *= peso; alt *= peso; cal, bal = .062, .125; i_ = inc(d + rel); y0 = -rel; z0 = chao(d + rel) - h0; a = pt - i_
+        if pt < 0: py, pz = y0 - bal * math.cos(i_), z0 - bal * math.sin(i_); ank = (py + bal * math.cos(a) + .085 * math.sin(a), pz - bal * math.sin(a) + .085 * math.cos(a))
+        else: py, pz = y0 + cal * math.cos(i_), z0 + cal * math.sin(i_); ank = (py - cal * math.cos(a) + .085 * math.sin(a), pz + cal * math.sin(a) + .085 * math.cos(a))
+        bico = max(0, -pt) * (1.12 if p < apoio else 1 - suave(clamp((p - apoio) / (1 - apoio) * 2.2))); o.perna(L, (ank[0], ank[1] + alt + .10 * max(0, -pt) ** 2 * (.35 if p < apoio else 0) - baixo), a, bico=bico)
+    o.rot('quadril', 0, giro * osc * .5, .03 * osc); o.rot('coluna', .05 * peso, -giro * osc * .8, -.03 * osc); o.rot('peito', .03 * peso, -giro * osc * .7, -.01 * osc); return baixo, osc

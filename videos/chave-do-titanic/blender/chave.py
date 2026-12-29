@@ -1,11 +1,11 @@
 """Chave de ferro com plaquinha de latão e o bolso do uniforme"""
 from base import *
-def _placa(nome, linhas, pai, verso=False):
+def _placa(nome, linhas, pai, verso=False, e=1.):
     n = 160; v, f = [], []; esp = .028; anel = lambda e, z: [(math.cos(2 * PI * i / n) * (.43 + e), z, math.sin(2 * PI * i / n) * (.29 + e)) for i in range(n)]
     perfil = [(-.012, -esp), (0, -esp + .010), (0, esp - .010), (-.012, esp)]
     for e, z in perfil: v += anel(e, -z)
     for j in range(3): f += [(j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n) for i in range(n)]
-    f += [tuple(range(n)), tuple(reversed(range(3 * n, 4 * n)))]; o = malha(nome, v, f, latao(), None, liso=False); o.data.materials.append(gravacao()); b0 = bmesh.new(); b0.from_mesh(o.data); bmesh.ops.recalc_face_normals(b0, faces=b0.faces); b0.to_mesh(o.data); b0.free()
+    f += [tuple(range(n)), tuple(reversed(range(3 * n, 4 * n)))]; o = malha(nome, v, f, latao(e=e), None, liso=False); o.data.materials.append(gravacao(e)); b0 = bmesh.new(); b0.from_mesh(o.data); bmesh.ops.recalc_face_normals(b0, faces=b0.faces); b0.to_mesh(o.data); b0.free()
     fonte = bpy.data.fonts.load(os.path.join(PASTA, 'franklin.ttf'), check_existing=True); cortes = []
     for face, ls in enumerate(linhas):
         s = 1 if face == 0 else -1
@@ -18,14 +18,15 @@ def _placa(nome, linhas, pai, verso=False):
     furo = torno('furo', [(0, -.1), (.032, -.1), (.032, .1), (0, .1)], None, 48); furo.rotation_euler = (PI / 2, 0, 0); furo.location = (0, 0, .225)
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     for k, t in enumerate(cortes + [furo]):
-        me = bpy.data.meshes.new_from_object(t.evaluated_get(dg)); me.transform(t.matrix_world); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); me.materials.clear(); me.materials.append(latao()); me.materials.append(gravacao())
+        me = bpy.data.meshes.new_from_object(t.evaluated_get(dg)); me.transform(t.matrix_world); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); me.materials.clear(); me.materials.append(latao(e=e)); me.materials.append(gravacao(e))
         for p in me.polygons: p.material_index = 1 if t is not furo else 0
         q = poe(bpy.data.objects.new('corte', me)); m = o.modifiers.new('c%d' % k, 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = q; m.solver = 'EXACT'; q.hide_render = q.hide_viewport = False; q.display_type = 'WIRE'; cortes[k:k + 1] = [q] if k < len(cortes) else []; bpy.data.objects.remove(t)
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); ob = o.evaluated_get(dg); novo = bpy.data.meshes.new_from_object(ob); o.modifiers.clear(); o.data = novo; [bpy.data.objects.remove(x) for x in list(bpy.data.objects) if x.name.startswith('corte')]
     novo.shade_smooth_by_angle(math.radians(32)) if hasattr(novo, 'shade_smooth_by_angle') else None
     o.parent = pai; return o
-def chave():
-    g = vazio('chave'); k = vazio('corpo', g); fe = ferro()
+def chave(e=1.):
+    """e = escala final do objeto na cena (só para o relevo do metal)"""
+    g = vazio('chave'); k = vazio('corpo', g); fe = ferro(e)
     v, f, N, Q = [], [], 160, 40
     for i in range(N):
         a = 2 * PI * i / N; gr = 1 + .10 * math.sin(a) ** 2 * (1 if math.sin(a) < 0 else .4)            # a argola engrossa perto da haste, como peça forjada
@@ -34,9 +35,16 @@ def chave():
     ponta = [(.0555 * math.sin(i / 32 * PI), -.9 - .08 * math.cos(i / 32 * PI)) for i in range(17)]
     torno('haste', ponta + curva([(.055, -.86), (.066, -.6), (.066, .2), (.070, .33), (.098, .375), (.104, .395), (.098, .415), (.080, .435), (.088, .47), (.12, .50), (.128, .53), (.12, .56), (.090, .60), (.074, .65), (.05, .70)], 150), fe, 96, k)
     caixa('base', (.12, .085, .66), (.1, 0, -.52), fe, k, .016, 5); dentes = [caixa('dente%d' % i, (.27, .08, .098), (.275, 0, -.795 + i * .183), fe, k, .014, 5) for i in range(4)]
-    p = vazio('pend', g, (0, -.06, .62)); elo = tubo('elo', [(.125 * math.cos(a), 0, .125 * math.sin(a)) for a in (2 * PI * i / 64 for i in range(64))], .015, latao(), p, True); elo.location = (0, -.02, -.02); elo.rotation_euler = (.25, 0, PI / 2.15)
-    pl = vazio('plaq', p, (0, -.115, -.33)); _placa('plaquinha', [[('R.M.S.', .075, .115), ('TITANIC', -.062, .183)], [('CROWS NEST', .092, .108), ('TELEPHONE', -.022, .128), ('KEY', -.148, .098)]], pl)
+    p = vazio('pend', g, (0, -.06, .62)); elo = tubo('elo', [(.125 * math.cos(a), 0, .125 * math.sin(a)) for a in (2 * PI * i / 64 for i in range(64))], .015, latao(e=e), p, True); elo.location = (0, -.02, -.02); elo.rotation_euler = (.25, 0, PI / 2.15)
+    pl = vazio('plaq', p, (0, -.115, -.33)); _placa('plaquinha', [[('R.M.S.', .075, .115), ('TITANIC', -.062, .183)], [('CROWS NEST', .092, .108), ('TELEPHONE', -.022, .128), ('KEY', -.148, .098)]], pl, e=e)
     return g, k, p, dentes
+def pendura(k, p, balanco=(0, 0, 0)):
+    """a plaquinha obedece à gravidade seja qual for a posição da chave"""
+    from mathutils import Euler
+    p.rotation_euler = (k.rotation_euler.to_matrix().inverted() @ Euler(balanco).to_matrix()).to_euler()
+def macro(cam, plaq, dist=.075, esc=.062):
+    """posição e rotação da câmera colada na plaquinha: o latão enche a tela e esconde a troca de cenário"""
+    bpy.context.view_layer.update(); P = plaq.matrix_world; R = P.to_3x3().normalized(); return P @ Vector((0, -.028 - dist / esc, 0)), (R @ Matrix.Rotation(PI / 2, 3, 'X')).to_quaternion()
 def _on(x, z): return .05 * math.sin(x * 1.1 + z * .5) + .035 * math.sin(z * 1.9 - x * .6 + 1) + .02 * math.sin(x * 3.1 + z * 2.2) + .03 * noise.noise(Vector((x * 1.3, z * .9, 3)))
 LW, AH = 2.7, 2.9
 def _forma(u, w):

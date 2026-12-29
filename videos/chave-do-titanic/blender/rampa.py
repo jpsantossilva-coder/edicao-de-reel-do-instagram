@@ -45,7 +45,7 @@ def monta():
     luz((3.4, -3.6, 4.6), (0, 0, 1.6), 520, (1, .74, .46), .9); luz((-4.5, -2.2, 3.4), (0, 0, 1.6), 260, (.44, .63, 1), .8, tam2=3.2); luz((-1.5, 2.2, 5.6), (0, .2, 1.8), 420, (.50, .68, 1), 1.0, tam2=2.5); luz((1.2, -6, 1.8), (0, 0, 1.6), 150, (1, .86, .70), 1.6)
     mundo((.030, .050, .090), .8); cam = camera((1, -7, 2), (0, 0, 1.6), fov=26, foco=(0, 0, 1.6), abertura=.03); return dict(G=G, o=o, k=k, pend=pend, cam=cam)
 def anima(c, t):
-    o, k = c['o'], c['k']; r = clamp((t - 11.0) / 2.75); d = 2.9 * (r - .10 * math.sin(2 * PI * r) / (2 * PI)) ; y = 1.75 - d; bx, osc = F.passo(o, d, A)
+    o, k = c['o'], c['k']; r = clamp((t - 11.0) / 2.75); d = 2.9 * (r - .10 * math.sin(2 * PI * r) / (2 * PI)) ; y = 1.75 - d; bx, osc = F.passo(o, d, lambda x: -x * math.tan(A))
     o.a.location = (0, y, math.tan(A) * y + bx); o.a.rotation_euler = (0, 0, 0)
     o.rot('cabeca', .20, .0, .05); o.rot('pescoco', .10, .10, 0); o.rot('ombro.R', 0, 0, .0); o.rot('ombro.L', 0, 0, 0)
     o.rot('braco.L', -.10 + .42 * osc, 0, .30); o.rot('ante.L', .38 + .20 * max(0, osc), 0, 0); o.mao('.L', .42, .35)
