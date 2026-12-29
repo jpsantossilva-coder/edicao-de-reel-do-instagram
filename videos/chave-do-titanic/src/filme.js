@@ -26,7 +26,7 @@ function camadas(t) {
 const cx = document.createElement('canvas'); cx.width = K.W * esc; cx.height = K.H * esc; const x2 = cx.getContext('2d');
 // trechos rápidos ou com muito desfoque de lente pedem mais passadas
 const RAPIDO = [[1.45, 2.6], [2.7, 3.4], [3.95, 4.6], [4.86, 5.3], [7.7, 8.7], [9.4, 10], [10.6, 11.4], [13.6, 14.95], [15.1, 16.1], [16.95, 18.2], [19.45, 20.5], [21.03, 21.6], [22.4, 23.44], [26.95, 27.8], [28.45, 29.3], [30.2, 31.1], [36.5, 41.3], [45.4, 46.7], [48.9, 49.9], [50.2, 51], [52.3, 53.3], [54.5, 56.6], [58.2, 59.3], [60.2, 61.2], [61.38, 62.5], [62.8, 63.9], [66.2, 67.8]];
-window.quadro = async (n, passes = 0, q = .96) => { const t = n / K.FPS - ATRASO; passes ||= RAPIDO.some(([a, b]) => t >= a && t <= b) ? 24 : 12; await garante(t); await garante(t + .5 / K.FPS); K.quadro(t, camadas, { n: passes }); x2.drawImage(cv, 0, 0); legendas(x2, t, esc); return cx.toDataURL('image/jpeg', q); };
+window.quadro = async (n, passes = 0, q = .96) => { const t = n / K.FPS - ATRASO; passes ||= t > 36.5 && t < 41.3 ? 48 : RAPIDO.some(([a, b]) => t >= a && t <= b) ? 36 : 20; await garante(t); await garante(t + .5 / K.FPS); K.quadro(t, camadas, { n: passes }); x2.drawImage(cv, 0, 0); legendas(x2, t, esc); return cx.toDataURL('image/jpeg', q); };
 window.info = { quadros: Math.round(DUR * K.FPS), conferir };
 if (q.get('vitrine')) { const { vitrine } = await import('./vitrine.js'); window.trocar = async n => { window.F = await vitrine(n); }; window.tirar = (t, n) => { K.quadro(t, window.F.camadas, { n }); return cv.toDataURL('image/jpeg', .93); }; }
 window.pronto = true;

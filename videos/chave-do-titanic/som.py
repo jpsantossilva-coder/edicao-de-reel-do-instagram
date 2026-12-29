@@ -61,7 +61,7 @@ def almofada(ms, d, corte=900, a=1.2, r=1.4, vib=.12):
 D, F, G, A, Bb, C = 50, 53, 55, 57, 58, 60
 def cama(t0, t1, ms, g=.2, corte=800, **k): poe(mus, almofada(ms, t1 - t0 + 1.0, corte, **k), t0 - .3, g, envio=.35)
 cama(-.15, 3.95, [38, 50, 57], .17, 520, a=.25); cama(3.98, 7.9, [38, 50, 53, 57], .2, 900, a=.05); cama(7.9, 11.2, [34, 46, 53, 58], .19, 850)
-cama(11.2, 15.0, [31, 43, 50, 55, 58], .22, 560); cama(15.0, 19.6, [38, 50, 53, 57, 60], .17, 900); cama(19.6, 21.0, [36, 48, 52, 55], .2, 1200)
+cama(11.2, 15.0, [31, 43, 50, 55, 58], .22, 560); cama(15.0, 19.6, [38, 50, 53, 57, 60], .17, 900); cama(19.6, 21.0, [36, 48, 52, 55], .14, 700)
 cama(21.06, 23.2, [33, 45], .2, 420, a=.02); cama(23.2, 27.3, [38, 50, 57, 64, 69], .16, 1500); cama(27.3, 30.45, [37, 49, 56, 61], .2, 900)
 cama(31.8, 34.1, [50, 57, 62, 65, 69], .16, 1300, a=.7, r=1.2); cama(34.1, 36.7, [38, 45, 50], .2, 420); cama(36.7, 41.0, [36, 43, 51], .2, 480)
 cama(41.0, 45.5, [34, 46, 53, 62], .18, 1000); cama(46.35, 50.4, [38, 50, 53, 57, 60], .17, 1000); cama(50.4, 52.1, [36, 48, 55, 60], .17, 1000, r=.3)
@@ -99,12 +99,12 @@ poe(sfx, mar_(4.2, .8) * env(4.2, .5, .8), 11.1, .085, envio=.1); [poe(sfx, made
 poe(sfx, clique(), 16.08, .35); poe(sfx, madeira(330, .12), 16.2, .18); poe(sfx, clique(), 16.42, .3); poe(sfx, clique() * 1.2, 16.6, .55, envio=.25); poe(sfx, madeira(120, .3, .9), 16.62, .32, envio=.2)
 vento(17.25, .6, .4); vento(17.8, .5, .16, a=500, b=1600); poe(sfx, sino(1500, 1.4, 3), 18.06, .04, envio=.5); poe(sfx, filt(ruido(1.9), 'band', [300, 1100]) * env(1.9, .4, .5) * (1 + .4 * np.sin(2 * np.pi * .8 * t_(1.9))), 18.0, .045); vento(19.66, .55, .36)
 # partida: apito de navio, mar
-ap = sum(np.tanh(1.6 * np.sin(2 * np.pi * f * t_(1.5))) * g for f, g in ((87.3, .6), (110, .5), (130.8, .35), (174.6, .2))); poe(sfx, filt(ap, 'low', 900) * env(1.5, .12, .5), 19.72, .085, envio=.6); poe(sfx, mar_(1.5) * env(1.5, .2, .2), 19.6, .13)
-poe(sfx, subida(.5), 20.56, .09); impacto(21.06, .80, 33); vento(22.7, .55, .3, a=2600, b=240, volta=False); vento(23.12, .6, .3)
+ap = sum(np.tanh(1.6 * np.sin(2 * np.pi * f * t_(1.5))) * g for f, g in ((87.3, .6), (110, .5), (130.8, .35), (174.6, .2))); poe(sfx, filt(ap, 'low', 900) * env(1.5, .12, .5), 19.62, .05, envio=.4); poe(sfx, mar_(1.5) * env(1.5, .2, .2), 19.6, .07)
+poe(sfx, subida(.4), 20.66, .08); impacto(21.06, .80, 33); vento(22.7, .55, .3, a=2600, b=240, volta=False); vento(23.12, .6, .3)
 # quatro noites
 [poe(sfx, clique(), x, .24, envio=.15) for x in (23.5, 23.74, 23.94, 24.14)]; [poe(sfx, sopro(.22, 500, 2600), x - .1, .13) for x in (23.62, 23.84, 24.04, 24.26)]; poe(sfx, boom(1.0, 84, 44, 1.1), 24.36, .42, envio=.3)
 poe(sfx, mar_(4.6, .6) * env(4.6, .6, .9), 23.2, .075); poe(sfx, sino(1760, 2., 2.2), 25.0, .03, envio=.7); poe(sfx, boom(.8, 60, 30, 1.) * .8, 25.48, .35); vento(25.7, .5, .13, a=1800, b=220, volta=False); vento(27.28, .6, .36)
-poe(sfx, boom(1., 92, 46, 1.1), 28.18, .48); vento(28.98, .7, .34); poe(sfx, subida(1.6, 90, 2600), 28.95, .3)
+poe(sfx, boom(1., 92, 46, 1.1), 28.18, .40); vento(29.0, .6, .24); poe(sfx, subida(1.3, 90, 2600), 29.25, .24)
 for x in (29.62, 29.93, 30.24): poe(sfx, sino(620, 3.4, 1.1), x, .15, pan=.15, envio=.7)
 impacto(30.56, 1.12, 36); poe(sfx, sum(np.roll(np.pad(filt(ruido(.3), 'band', [700, 5200]) * np.exp(-t_(.3) * 40), (0, SR)), int(q * SR)) * g for q, g in ((0, 1), (.07, .6), (.13, .8), (.24, .4), (.41, .3))), 30.6, .24, envio=.4)
 # luzes: quase silêncio
@@ -142,8 +142,8 @@ voz = sosfiltfilt(butter(2, 70, 'high', fs=SR, output='sos'), voz); voz += .22 *
 e = np.sqrt(np.maximum(1e-9, filt(voz ** 2, 'low', 12, 1))); g = np.minimum(1, (.13 / np.maximum(e, 1e-4)) ** .42); g = filt(np.concatenate([[1] * 2000, g]), 'low', 20, 1)[2000:]; voz = voz * g; voz /= np.abs(voz).max() / .86   # compressão leve
 fala = np.sqrt(np.maximum(0, sosfiltfilt(butter(1, 4, 'low', fs=SR, output='sos'), (np.abs(voz) > .02).astype(float)))); fala = np.clip(fala * 1.25, 0, 1)[:, None]   # sem atraso: abre espaço antes da palavra
 mus = filt(mus, 'high', 62) + .55 * filt(mus, 'band', [170, 900], 1); sfx = filt(sfx, 'high', 30)   # menos subgrave, mais corpo que o celular reproduz
-fundo = mus * (1 - .66 * fala) * .92 + sfx * (1 - .42 * fala) * .90 + molhado * .5 * (1 - .55 * fala)
-fundo = fundo - .55 * fala * sosfiltfilt(butter(1, [600, 5000], 'band', fs=SR, output='sos'), fundo, axis=0)   # durante a fala, tira do fundo a faixa das consoantes
+fundo = mus * (1 - .70 * fala) * .95 + sfx * (1 - .55 * fala) * .92 + molhado * .5 * (1 - .55 * fala)
+fundo = fundo - .78 * fala * sosfiltfilt(butter(1, [600, 5000], 'band', fs=SR, output='sos'), fundo, axis=0)   # durante a fala, tira do fundo a faixa das consoantes
 fim = np.ones(N); k = int(.28 * SR); fim[-k:] = np.linspace(1, 0, k) ** 1.5; ini = int(.02 * SR); fim[:ini] = np.linspace(0, 1, ini)
 mix = (voz[:, None] * 1.0 + fundo * .80) * fim[:, None]; mix = np.tanh(mix * .95) / np.tanh(.95)
 def grava(p, x): wavfile.write(p, SR, (np.clip(x / max(1, np.abs(x).max() / .97), -1, 1) * 32767).astype(np.int16))
