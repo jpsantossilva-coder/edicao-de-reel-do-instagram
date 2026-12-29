@@ -86,53 +86,59 @@ for t in np.arange(34.6, 40.8, .5): poe(sfx, tique(2100 if int(round(t * 2)) % 2
 # ---------- efeitos ----------
 def impacto(t, g=1., m=38): poe(sfx, boom(), t, .92 * g); poe(mus, metal(m), t, .30 * g, envio=.4); poe(sfx, filt(ruido(.5), 'high', 2500) * np.exp(-t_(.5) * 14), t, .12 * g, envio=.3)
 def vento(t, d=.6, g=.35, **k): poe(sfx, sopro(d, **k), t - d * .55, g, pan=rng.uniform(-.4, .4), envio=.15)
-# bolso e chave
-poe(sfx, chaveiro(.9), .74, .07, envio=.3); poe(sfx, filt(ruido(.5), 'band', [500, 2600]) * np.sin(np.linspace(0, np.pi, 24000)) ** 2, 1.35, .10); vento(1.9, .6, .42); poe(sfx, chaveiro(1.4), 1.95, .13, pan=.2, envio=.4)
-vento(3.0, .7, .2, a=200, b=1800); [poe(sfx, madeira(900 + 130 * i, .12, .3), 3.42 + i * .09, .12, pan=-.3 + i * .2) for i in range(4)]; poe(sfx, subida(1.0), 2.96, .26); impacto(3.98, 1.0)
-vento(5.05, .55, .3); poe(sfx, sino(1180, 1.2, 4), 4.9, .035, envio=.4)
-poe(sfx, madeira(150, .3), 5.35, .34, envio=.15); vento(6.16, .4, .22); poe(sfx, boom(.9, 90, 48, 1.1), 6.2, .4); poe(sfx, sino(3300, .8, 5), 6.95, .025, envio=.5); vento(7.85, .6, .26)
-for i in range(6): poe(sfx, madeira(175 + 9 * i, .22), 8.05 + i * .075 + .34, .26, pan=[-.4, .4, -.7, -.2, .2, .7][i], envio=.1)
-poe(sfx, clique(), 8.3, .15); poe(sfx, clique(.09), 9.43, .5); poe(sfx, madeira(95, .5, 1.2), 9.47, .7, envio=.25); vento(9.72, .55, .34, a=2400, b=260, volta=False); poe(sfx, boom(1.0, 70, 38), 10.32, .32, envio=.5); vento(11.12, .7, .42, a=1800, b=160, volta=False)
-# cais
-poe(sfx, mar_(4.2, .8) * env(4.2, .5, .8), 11.1, .085, envio=.1); [poe(sfx, madeira(118 + 14 * (i % 2), .3, .8), 11.36 + i * .299, .26 * (1 - i * .06), pan=-.4 + i * .1, envio=.12) for i in range(8)]
-[poe(sfx, chaveiro(.6), 11.9 + i * .6, .03, envio=.3) for i in range(4)]; poe(sfx, subida(1.3, 120, 1600), 13.65, .16); poe(sfx, chaveiro(1.6), 14.94, .15, envio=.5); vento(15.5, .7, .2)
-poe(sfx, clique(), 16.08, .35); poe(sfx, madeira(330, .12), 16.2, .18); poe(sfx, clique(), 16.42, .3); poe(sfx, clique() * 1.2, 16.6, .55, envio=.25); poe(sfx, madeira(120, .3, .9), 16.62, .32, envio=.2)
-vento(17.25, .6, .4); vento(17.8, .5, .16, a=500, b=1600); poe(sfx, sino(1500, 1.4, 3), 18.06, .04, envio=.5); poe(sfx, filt(ruido(1.9), 'band', [300, 1100]) * env(1.9, .4, .5) * (1 + .4 * np.sin(2 * np.pi * .8 * t_(1.9))), 18.0, .045); vento(19.66, .55, .36)
-# partida: apito de navio, mar
-ap = sum(np.tanh(1.6 * np.sin(2 * np.pi * f * t_(1.5))) * g for f, g in ((87.3, .6), (110, .5), (130.8, .35), (174.6, .2))); poe(sfx, filt(ap, 'low', 900) * env(1.5, .12, .5), 19.62, .05, envio=.4); poe(sfx, mar_(1.5) * env(1.5, .2, .2), 19.6, .07)
-poe(sfx, subida(.4), 20.66, .08); impacto(21.06, .80, 33); vento(22.7, .55, .3, a=2600, b=240, volta=False); vento(23.12, .6, .3)
-# quatro noites
-[poe(sfx, clique(), x, .24, envio=.15) for x in (23.5, 23.74, 23.94, 24.14)]; [poe(sfx, sopro(.22, 500, 2600), x - .1, .13) for x in (23.62, 23.84, 24.04, 24.26)]; poe(sfx, boom(1.0, 84, 44, 1.1), 24.36, .42, envio=.3)
-poe(sfx, mar_(4.6, .6) * env(4.6, .6, .9), 23.2, .075); poe(sfx, sino(1760, 2., 2.2), 25.0, .03, envio=.7); poe(sfx, boom(.8, 60, 30, 1.) * .8, 25.48, .35); vento(25.7, .5, .13, a=1800, b=220, volta=False); vento(27.28, .6, .36)
-poe(sfx, boom(1., 92, 46, 1.1), 28.18, .40); vento(29.0, .6, .24); poe(sfx, subida(1.3, 90, 2600), 29.25, .24)
+def papel_(d): n = filt(ruido(d), 'band', [1200, 9000]); a = np.interp(np.linspace(0, 1, len(n)), np.linspace(0, 1, 60), rng.uniform(.1, 1, 60) ** 2.2); return n * a * env(d, .08, .15)
+def agua_(d, a=250, b=2600, q=4.): return filt(ruido(d), 'band', [a, b]) * np.exp(-t_(d) * q) * env(d, .02, .3)
+def rangido(d, f=310): t = t_(d); p = 2 * np.pi * np.cumsum(f * (1 + .25 * np.sin(2 * np.pi * 1.3 * t) + .06 * np.sin(2 * np.pi * 11 * t))) / SR; return filt(np.sign(np.sin(p)) * (.6 + .4 * np.sin(2 * np.pi * 23 * t)), 'band', [350, 2400]) * env(d, .05, .1)
+# 1. bolso, salto, mar
+poe(sfx, chaveiro(.9), .74, .07, envio=.3); poe(sfx, filt(ruido(.5), 'band', [500, 2600]) * np.sin(np.linspace(0, np.pi, 24000)) ** 2, 1.30, .11); poe(sfx, chaveiro(1.4), 1.44, .12, pan=.1, envio=.4); vento(1.72, .7, .42); vento(2.5, .8, .20, a=250, b=1500)
+poe(sfx, mar_(3.0, .9) * env(3.0, .9, .7), 2.3, .10); poe(sfx, subida(.95), 2.62, .24); poe(sfx, agua_(1.3, 180, 2200, 2.6), 3.52, .30, envio=.3); poe(sfx, boom(1.2, 70, 32, 1.1), 3.55, .45); impacto(4.12, 1.0); poe(sfx, sino(880, 1.6, 3), 4.12, .06, envio=.5); poe(sfx, agua_(1.4, 300, 4200, 3.), 4.16, .26, envio=.35); poe(sfx, bolhas(1.2, 34), 4.3, .06, envio=.2)
+vento(4.72, .7, .34, a=300, b=3000)
+# 2. convés e rampa
+poe(sfx, mar_(10.2, .7) * env(10.2, .6, .9), 4.9, .05, envio=.1); poe(sfx, sopro(.55, 3200, 700, False), 5.0, .14); poe(sfx, madeira(330, .12, 1.4), 5.55, .30, envio=.12); poe(sfx, chaveiro(1.1), 5.56, .11, envio=.35)
+vento(6.10, .4, .22); poe(sfx, boom(.9, 90, 46, 1.1), 6.30, .46); poe(sfx, madeira(120, .4, 1.2), 6.30, .45, envio=.2); poe(sfx, sino(1560, 1.3, 4), 6.31, .045, envio=.4); vento(8.35, .9, .16, a=220, b=1400)
+vento(9.30, .4, .16); poe(sfx, rangido(.35, 260), 9.62, .035, envio=.2); poe(sfx, boom(.9, 84, 42, 1.1), 10.02, .42); poe(sfx, madeira(110, .4, 1.1), 10.02, .5, envio=.2); vento(10.35, .5, .2, a=1500, b=200, volta=False)
+def andado(t): r = min(1, max(0, (t - 9.92) / 4.03)); return 3.95 / .88 * (r * r / .24 if r < .12 else (r - .06 if r < .88 else .88 - (1 - r) ** 2 / .24))
+gr = np.arange(9.92, 13.96, .005); dd = np.array([andado(x) for x in gr])
+for i, p in enumerate(np.arange(.62, 3.95, .62)): poe(sfx, madeira((150 if p < 1.3 else 112) + 12 * (i % 2), .28, .9), gr[np.searchsorted(dd, p)], .34, pan=-.25 + i * .09, envio=.12)
+poe(sfx, madeira(128, .28, .8), 13.93, .26, envio=.12); [poe(sfx, chaveiro(.6), x, .035, envio=.3) for x in (10.6, 11.7, 12.8)]; poe(sfx, rangido(.5, 170), 11.55, .018, envio=.3); poe(sfx, subida(1.2, 120, 1600), 13.68, .16); poe(sfx, chaveiro(1.5), 14.86, .12, envio=.5)
+# 3. armário, gávea, partida
+vento(15.2, .6, .2); poe(sfx, clique(), 15.62, .28); poe(sfx, clique() * 1.2, 15.98, .55, envio=.25); poe(sfx, madeira(150, .3, .9), 16.0, .28, envio=.2); poe(sfx, chaveiro(.9), 16.02, .06, envio=.3)
+vento(17.1, .8, .30); poe(sfx, filt(ruido(4.4), 'band', [300, 1100]) * env(4.4, .8, .9) * (1 + .4 * np.sin(2 * np.pi * .8 * t_(4.4))), 16.8, .055); poe(sfx, sino(1500, 1.4, 3), 18.2, .035, envio=.5); vento(19.75, .9, .34, a=240, b=2000)
+ap = sum(np.tanh(1.6 * np.sin(2 * np.pi * f * t_(1.7))) * g for f, g in ((87.3, .6), (110, .5), (130.8, .35), (174.6, .2))); poe(sfx, filt(ap, 'low', 900) * env(1.7, .12, .5), 19.70, .055, envio=.45); poe(sfx, mar_(4.2) * env(4.2, .5, .8), 19.4, .10)
+poe(sfx, subida(.4), 20.62, .08); poe(sfx, agua_(1.4, 180, 2400, 2.6), 20.96, .28, envio=.3); impacto(21.08, .85, 33); poe(sfx, agua_(1.0, 160, 1500, 3.), 22.38, .20, envio=.3); vento(22.62, .6, .22, a=1800, b=220, volta=False)
+# 4. a noite cai
+vento(23.15, .9, .30, a=2200, b=180, volta=False); poe(sfx, boom(1.4, 70, 34, 1.), 23.2, .36, envio=.3); [poe(sfx, clique(.09), x, .13, pan=p, envio=.25) for x, p in zip(np.linspace(23.06, 23.62, 8), np.linspace(-.7, .7, 8))]
+poe(sfx, mar_(4.8, .6) * env(4.8, .6, 1.2), 23.2, .07); poe(sfx, sino(1760, 2., 2.2), 24.0, .035, envio=.7); poe(sfx, boom(1.0, 56, 28, 1.) * .8, 25.42, .36); vento(25.5, .6, .13, a=1800, b=220, volta=False); vento(27.05, .8, .34, a=220, b=2200)
+poe(sfx, boom(1., 92, 46, 1.1), 28.18, .32); poe(sfx, rangido(.5, 190), 28.42, .022, envio=.3); poe(sfx, subida(1.35, 90, 2600), 29.1, .24)
 for x in (29.62, 29.93, 30.24): poe(sfx, sino(620, 3.4, 1.1), x, .15, pan=.15, envio=.7)
-impacto(30.56, 1.12, 36); poe(sfx, sum(np.roll(np.pad(filt(ruido(.3), 'band', [700, 5200]) * np.exp(-t_(.3) * 40), (0, SR)), int(q * SR)) * g for q, g in ((0, 1), (.07, .6), (.13, .8), (.24, .4), (.41, .3))), 30.6, .24, envio=.4)
+vento(30.15, .6, .34); impacto(30.56, 1.12, 36); poe(sfx, sum(np.roll(np.pad(filt(ruido(.3), 'band', [700, 5200]) * np.exp(-t_(.3) * 40), (0, SR)), int(q * SR)) * g for q, g in ((0, 1), (.07, .6), (.13, .8), (.24, .4), (.41, .3))), 30.6, .24, envio=.4)
 # luzes: quase silêncio
-poe(sfx, filt(ruido(2.6), 'band', [220, 700]) * env(2.6, .8, .9), 31.7, .035, envio=.3); [poe(sfx, sino(rng.uniform(1400, 3000), .7, 6), x, .010, pan=rng.uniform(-.8, .8), envio=.8) for x in 32.5 + np.sort(rng.uniform(0, 1.05, 26))]
-poe(sfx, clique(), 34.1, .45); poe(sfx, clique(), 34.22, .3); zum = np.sin(2 * np.pi * 120 * t_(6.4)) * .6 + np.sin(2 * np.pi * 240 * t_(6.4)) * .25; poe(sfx, zum * env(6.4, .05, .8), 34.24, .012)
-vento(37.0, .6, .24); poe(sfx, madeira(130, .3), 37.18, .3); poe(sfx, clique(.09), 39.2, .12); vento(41.02, .6, .28)
-[poe(sfx, tique(1500 + i * 25, .05), 41.05 + i * .035, .07) for i in range(14)]; [poe(sfx, tique(2300 + i * 18, .05), 42.42 + i * .03, .055) for i in range(18)]; poe(sfx, mar_(2.6) * env(2.6, .5, .6), 42.5, .08)
-poe(sfx, subida(.6), 45.2, .22); vento(45.72, .55, .5, a=200, b=2600); impacto(45.93, .72, 38); vento(46.32, .5, .38)
-rg = passeio(ruido(.75), 420 * (1.9 ** np.linspace(0, 1, 60)), 4.5) * env(.75, .1, .2); poe(sfx, rg, 46.6, .16, envio=.2); poe(sfx, clique(), 46.56, .4)
-poe(sfx, filt(ruido(.9), 'high', 4200) * env(.9, .25, .5), 47.75, .045, envio=.6); poe(sfx, madeira(150, .3), 49.06, .28); poe(sfx, chaveiro(1.), 49.1, .06, envio=.3); vento(49.62, .4, .14)
-tr = np.zeros(int(SR * 1.3)); 
-for i in range(17):
+[poe(sfx, sino(rng.uniform(900, 2100), 1.0, 5), x, .010, pan=rng.uniform(-.8, .8), envio=.9) for x in 31.4 + np.sort(rng.uniform(0, .6, 18))]; poe(sfx, filt(ruido(2.4), 'band', [220, 700]) * env(2.4, .8, .8), 31.5, .035, envio=.3)
+[poe(sfx, sino(rng.uniform(1400, 3000), .7, 6), x, .010, pan=rng.uniform(-.8, .8), envio=.8) for x in 32.75 + np.sort(rng.uniform(0, .85, 26))]
+# 5. interrogatório
+poe(sfx, clique(), 33.98, .45); poe(sfx, clique(), 34.10, .28); zum = np.sin(2 * np.pi * 120 * t_(6.4)) * .6 + np.sin(2 * np.pi * 240 * t_(6.4)) * .25; poe(sfx, zum * env(6.4, .05, .8), 34.1, .012); vento(34.4, .5, .14, a=900, b=200, volta=False); poe(sfx, madeira(210, .2), 34.92, .16); vento(35.7, .6, .12)
+vento(36.7, .6, .24); poe(sfx, madeira(130, .3), 37.06, .32); poe(sfx, clique(.09), 37.1, .2); vento(38.9, .5, .2, a=1400, b=260, volta=False); poe(sfx, madeira(170, .25), 39.28, .26); vento(41.0, .7, .24)
+poe(sfx, mar_(3.4) * env(3.4, .6, .6), 41.2, .06); [poe(sfx, tique(2300 + i * 14, .05), 42.5 + i * .055, .04) for i in range(26)]; poe(sfx, rangido(.5, 420), 43.2, .014, envio=.2); vento(43.0, .7, .14)
+poe(sfx, papel_(1.0), 44.70, .20, envio=.15); poe(sfx, subida(.6), 45.08, .20); impacto(45.72, .72, 38); poe(sfx, papel_(.3), 45.68, .22, envio=.2); vento(46.65, .8, .36)
+poe(sfx, clique(), 47.42, .45); poe(sfx, rangido(.34, 520), 47.48, .028, envio=.3); vento(47.62, .4, .16); poe(sfx, madeira(135, .35, 1.2), 48.88, .62, envio=.25); poe(sfx, chaveiro(.9), 48.9, .08, envio=.3); poe(sfx, clique(), 49.2, .4); poe(sfx, rangido(.26, 560), 49.26, .022, envio=.3)
+tr = np.zeros(int(SR * 1.0))
+for i in range(19):
     b = sino(1240 if i % 2 else 1420, .35, 7, ((1, 1), (2.76, .5), (5.4, .25))); j = int(i * .045 * SR); tr[j:j + len(b)] += b[:len(tr) - j]
-poe(sfx, tr, 49.56, .06, envio=.35); vento(50.44, .55, .36)
-# escuro
-poe(sfx, clique() * 1.3, 52.13, .6, envio=.3); poe(sfx, boom(1.6, 80, 28), 52.14, .55, envio=.4); poe(sfx, sopro(.6, 1200, 130, False), 52.15, .24); vento(52.98, .5, .26); [(poe(sfx, clique(), x, .35), poe(sfx, sopro(.18, 700, 2200), x - .03, .14)) for x in (53.46, 53.88)]
-# balança
-vento(54.75, .7, .34); vento(55.3, .5, .3); poe(sfx, boom(.9, 100, 50, 1.2), 55.66, .5); poe(sfx, chaveiro(.8), 55.66, .07, envio=.3); vento(56.1, .35, .34); poe(sfx, boom(.9, 90, 44, 1.2), 56.22, .5); poe(sfx, chaveiro(.8), 56.24, .07, envio=.3)
-[poe(sfx, sopro(.5, 220, 900), 56.62 + i * .436, .16 * .6 ** i, pan=(-1) ** i * .5) for i in range(4)]; vento(58.48, .6, .34)
-# leilão
-mu = sum(filt(ruido(3.0), 'band', [f, f * 1.5]) * (1 + .7 * np.sin(2 * np.pi * r * t_(3.0) + f)) for f, r in ((260, 3.1), (410, 4.3), (620, 5.2), (900, 6.1))); poe(sfx, mu * env(3.0, .6, .15), 58.6, .018, envio=.5); poe(sfx, boom(1., 92, 46, 1.1), 58.98, .45)
-[poe(sfx, sopro(.2, 400, 1500), x - .05, .16, pan=p) or poe(sfx, madeira(260, .1), x + .12, .16, pan=p) for x, p in ((60.22, -.6), (60.46, .2), (60.72, .6), (60.98, -.2))]
-poe(sfx, subida(.8), 60.6, .26); impacto(61.4, 1.0, 38); [poe(sfx, sino(1900 * 1.06 ** i, .3, 12), 61.42 + i * .06, .04, pan=.2, envio=.2) for i in range(9)]; poe(sfx, sino(2637, 1.6, 3), 61.96, .05, envio=.5)
-poe(sfx, madeira(240, .35, 1.1), 62.3, .95, envio=.45); poe(sfx, madeira(130, .35, .6), 62.3, .5)
-# água
-vento(62.95, .5, .35, a=2400, b=200, volta=False); sp = filt(ruido(1.2), 'band', [250, 2600]) * np.exp(-t_(1.2) * 4.5) * env(1.2, .004, .3); poe(sfx, sp, 63.02, .32, envio=.35); poe(sfx, boom(1.2, 80, 34), 63.02, .45); poe(sfx, bolhas(2.6, 120), 63.06, .11, envio=.3); poe(sfx, filt(ruido(3.0), 'low', 180) * env(3.0, .1, 1.), 63.0, .12)
-# volta ao bolso
-vento(67.4, .5, .2, a=1600, b=300, volta=False); poe(sfx, madeira(105, .3, 1.0), 67.6, .34); poe(sfx, chaveiro(1.4), 67.62, .11, envio=.5); poe(sfx, filt(ruido(.25), 'band', [400, 1800]) * np.exp(-t_(.25) * 16), 67.6, .13)
+poe(sfx, tr, 49.58, .065, envio=.35); [poe(sfx, clique(.06), x, .22) for x in (50.42, 50.52)]; vento(51.2, 1.2, .34, a=1400, b=110, volta=False)
+# 6. pelo binóculo, no escuro
+poe(sfx, boom(1.6, 80, 28), 52.04, .50, envio=.4); poe(sfx, clique() * 1.1, 52.05, .35, envio=.3); poe(sfx, mar_(2.5, .7) * env(2.5, .4, .5), 52.05, .06); poe(sfx, sopro(.5, 700, 260, False), 53.2, .10)
+# 7. balança
+poe(sfx, clique() * 1.2, 54.50, .5, envio=.25); poe(sfx, clique(), 54.61, .3); vento(55.6, .35, .26); poe(sfx, boom(.9, 100, 50, 1.2), 55.74, .5); poe(sfx, chaveiro(.9), 55.74, .10, envio=.3); vento(56.08, .35, .28); poe(sfx, boom(.9, 90, 44, 1.2), 56.22, .5); poe(sfx, chaveiro(.9), 56.24, .10, envio=.3)
+[poe(sfx, rangido(.30, 340 - 30 * i), 56.42 + i * .46, .018 * .75 ** i, pan=(-1) ** i * .4, envio=.3) for i in range(4)]; vento(58.75, .8, .34); poe(sfx, chaveiro(.8), 58.34, .07, envio=.3)
+# 8. leilão
+mu = sum(filt(ruido(3.6), 'band', [f, f * 1.5]) * (1 + .7 * np.sin(2 * np.pi * r * t_(3.6) + f)) for f, r in ((260, 3.1), (410, 4.3), (620, 5.2), (900, 6.1))); poe(sfx, mu * env(3.6, .6, .3), 58.8, .020, envio=.5); poe(sfx, boom(1., 92, 46, 1.1), 59.12, .45); poe(sfx, sino(1560, 1.3, 4), 59.12, .04, envio=.4); poe(sfx, madeira(230, .2), 59.20, .22); poe(sfx, chaveiro(.9), 59.20, .09, envio=.4)
+vento(59.85, .5, .14); poe(sfx, sino(2350, 1.8, 2.6), 60.10, .055, envio=.6); poe(sfx, madeira(190, .2), 60.10, .2)
+for x, g in ((60.36, .75), (62.36, 1.0)): poe(sfx, madeira(240, .35, 1.1), x, .95 * g, envio=.45); poe(sfx, madeira(130, .35, .6), x, .5 * g)
+[poe(sfx, sopro(.2, 400, 1500), x - .02, .16, pan=p) or poe(sfx, madeira(320, .1), x + .20, .10, pan=p) for x, p in ((60.78, -.5), (61.00, .5), (61.20, -.1), (61.36, .25))]
+poe(sfx, subida(.7), 60.80, .22); impacto(61.50, 1.0, 38); [poe(sfx, sino(1900 * 1.06 ** i, .3, 12), 61.5 + i * .06, .035, pan=.2, envio=.2) for i in range(9)]; poe(sfx, sino(2637, 1.6, 3), 62.0, .05, envio=.5)
+# 9. fundo do mar e volta ao bolso
+vento(63.2, .8, .34, a=2400, b=160, volta=False); poe(sfx, agua_(1.3), 63.38, .30, envio=.35); poe(sfx, boom(1.4, 76, 30), 63.40, .45); poe(sfx, bolhas(3.2, 130), 63.42, .11, envio=.3); poe(sfx, filt(ruido(4.0), 'low', 180) * env(4.0, .3, 1.2), 63.3, .11)
+[poe(sfx, sino(rng.uniform(900, 1700), 1.6, 3), x, .012, pan=rng.uniform(-.6, .6), envio=.9) for x in (64.6, 65.1, 65.7)]; vento(66.95, .7, .2, a=300, b=1500); poe(sfx, filt(ruido(.3), 'band', [400, 1900]) * np.sin(np.linspace(0, np.pi, 14400)) ** 1.5, 67.36, .16); poe(sfx, madeira(105, .3, 1.0), 67.64, .34); poe(sfx, chaveiro(1.4), 67.66, .11, envio=.5)
 
 # ---------- mistura ----------
 ir = np.stack([rng.standard_normal(int(SR * 2.2)) for _ in range(2)], 1) * np.exp(-t_(2.2) * 2.9)[:, None]; ir = filt(filt(ir, 'low', 5200), 'high', 180); ir /= np.sqrt((ir ** 2).sum(0)); molhado = np.stack([fftconvolve(rev[:, c], ir[:, c])[:N] for c in (0, 1)], 1)

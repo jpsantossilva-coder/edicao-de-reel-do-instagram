@@ -1,0 +1,4 @@
+// Exporta as legendas com fundo transparente, um PNG por quadro: node blender/legendas.mjs <pasta>   (sirva a pasta do vídeo em localhost:8123)
+import { createRequire } from 'module'; import fs from 'fs'; const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'); const dir = process.argv[2]; fs.mkdirSync(dir, { recursive: true });
+const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => { console.log('ERRO', e.message); process.exit(1); }); await p.goto('http://localhost:8123/blender/legendas.html'); await p.waitForFunction('window.pronto', null, { timeout: 60000 });
+let k = 0; for (let n = 0; n < 2058; n++) { const u = await p.evaluate(n => quadro(n), n), f = `${dir}/${String(n).padStart(5, '0')}.png`; if (u) { fs.writeFileSync(f, Buffer.from(u.split(',')[1], 'base64')); k++; } else fs.rmSync(f, { force: true }); } console.log('quadros com legenda', k); await b.close();

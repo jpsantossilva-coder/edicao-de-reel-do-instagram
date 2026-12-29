@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><canvas id=c width=1080 height=1920></canvas>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type=module>
+import { legendas, conferir } from '/src/legendas.js';
+const B = '/node_modules/@fontsource/libre-franklin/files/libre-franklin-latin-600-normal.woff2', f = new FontFace('Libre Franklin', `url(${B})`, { weight: '600' }); await f.load(); document.fonts.add(f);
+const c = document.getElementById('c'), x = c.getContext('2d', { willReadFrequently: true }), fr = conferir();
+window.quadro = n => { const t = n / 30 - .15; if (!fr.some(([a, b]) => t > a - .12 && t < b + .15)) return null; x.clearRect(0, 0, 1080, 1920); legendas(x, t, 1); return c.toDataURL('image/png'); }; window.pronto = 1;
+</script>
