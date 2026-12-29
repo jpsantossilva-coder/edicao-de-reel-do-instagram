@@ -1,0 +1,10 @@
+{
+  "name": "chave-do-titanic",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource/league-gothic": "^6.0.1",
+    "@fontsource/libre-franklin": "^6.0.1",
+    "three": "^0.188.0"
+  }
+}

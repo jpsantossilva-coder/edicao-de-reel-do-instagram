@@ -1,7 +1,7 @@
 # A chave do Titanic: notas
 
 Roteiro: [`roteiros/chave-do-titanic.txt`](../roteiros/chave-do-titanic.txt) (172 palavras, estimativa de 65 a 75 segundos).
-Situação: aguardando aprovação do roteiro e o áudio da narração.
+Situação: narração gravada (68 segundos) e vídeo montado em [`videos/chave-do-titanic`](../videos/chave-do-titanic).
 
 ## Voz
 
@@ -14,7 +14,7 @@ Situação: aguardando aprovação do roteiro e o áudio da narração.
 
 - A chave gira e vira o navio.
 - A fechadura vira o binóculo.
-- A noite era sem lua: não mostrar lua no céu.
+- A noite era sem lua: a lua aparece e se apaga quando a voz diz "Sem lua".
 - O último quadro volta ao primeiro, para o vídeo rodar em loop.
 
 ## Fatos
@@ -26,4 +26,12 @@ Situação: aguardando aprovação do roteiro e o áudio da narração.
 | O armário podia guardar o telefone, e não o binóculo | [Wikipédia](https://en.wikipedia.org/wiki/David_Blair_(mariner)) |
 | Leilão em 2007 por 90 mil libras | [Wikipédia](https://en.wikipedia.org/wiki/David_Blair_(mariner)) |
 | Noite calma e sem lua; binóculo talvez não ajudasse | [Wikipédia](https://en.wikipedia.org/wiki/Frederick_Fleet) |
-| Cerca de 1.500 mortos | Número mais citado; falta conferir em fonte |
+| Cerca de 1.500 mortos, de 2.207 a bordo | [Wikipédia](https://en.wikipedia.org/wiki/Titanic) |
+
+## Fotos
+
+| Foto | Autor e licença |
+|---|---|
+| Frederick Fleet | Library of Congress, Harris & Ewing, LC-H261-1168. ["No known restrictions on publication"](https://www.loc.gov/item/2016863712/) |
+| Titanic em Southampton, 10 de abril de 1912 | F. G. O. Stuart, domínio público. Wikimedia Commons, "RMS Titanic 3 (cropped to ship).jpg" |
+| Ponte e cesto da gávea | F. G. O. Stuart, domínio público. Wikimedia Commons, "Titanic Bridge and Crow's Nest.jpg" |
