@@ -63,7 +63,14 @@ class Oficial:
         for p, k in zip(me.polygons, fs): s.set.setdefault(int(k), set()).update(p.vertices)
         s._esqueleto(); s._pesos(); s._roupa(); s._rosto(obs)
         # some com o corpo que a farda cobre
-        cob = {k for k in s.set if k in (256, 257, 258, 259, 260, 263, 262, 288, 316, 317, 318, 319, 320, 321, 322)}; bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); cen = [f.calc_center_median() for f in bm.faces]; fora = [bm.faces[i] for i, k in enumerate(fs) if (int(k) in cob and not (int(k) == 262 and cen[i].z < .96)) or cen[i].z > 1.735 or (1.0 < cen[i].z < 1.462)]; bmesh.ops.delete(bm, geom=fora, context='FACES'); bm.to_mesh(me); bm.free(); s._repouso(c)
+        cob = {k for k in s.set if k in (256, 257, 258, 259, 260, 263, 262, 288, 316, 317, 318, 319, 320, 321, 322)}; bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); cen = [f.calc_center_median() for f in bm.faces]; fora = [bm.faces[i] for i, k in enumerate(fs) if (int(k) in cob and not (int(k) == 262 and cen[i].z < .96)) or (s.bone and cen[i].z > 1.735) or (1.0 < cen[i].z < 1.462)]; bmesh.ops.delete(bm, geom=fora, context='FACES'); bm.to_mesh(me); bm.free(); s.bone or s._cabeleira(me); s._repouso(c)
+    def _cabeleira(s, me):
+        """sem chapéu: o cabelo ganha volume, com mechas penteadas para trás"""
+        a = me.attributes['tinta']; g = np.zeros(len(me.vertices)); k = np.zeros(len(me.vertices)); alvo = range(len(me.vertices)) if a.domain == 'POINT' else [l.vertex_index for l in me.loops]
+        for i, d in zip(alvo, a.data): g[i] += d.color[1]; k[i] += 1
+        g /= np.maximum(k, 1); ns = [v.normal.copy() for v in me.vertices]
+        for v, m, n in zip(me.vertices, g, ns):
+            if m > .02 and v.co.z > 1.60: p = v.co; al = clamp((p.z - 1.62) / .12); me_ = noise.noise(Vector((p.x * 95, p.y * 9, p.z * 22))) * .0035; v.co = p + n * m * (.004 + .013 * al + me_)
     def _feicao(s, me):
         nz, qx, orl = s.rosto_
         for p in me.vertices:

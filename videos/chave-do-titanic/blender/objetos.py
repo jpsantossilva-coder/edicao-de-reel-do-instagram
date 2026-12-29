@@ -13,7 +13,7 @@ def gravada(txt, larg, alt, tam, pai=None, prof=.004):
 def armario(L=.46, H=.64, P=.24):
     """devolve (grupo, porta, fenda): a porta gira no vazio 'porta' (dobradiça à esquerda); fenda = ponto da fechadura no espaço da porta"""
     g = vazio('armario'); b = tinta_branca(); e = .018
-    for n, t, l in (('cima', (L, P, e), (0, 0, H / 2 - e / 2)), ('baixo', (L, P, e), (0, 0, -H / 2 + e / 2)), ('esq', (e, P, H), (-L / 2 + e / 2, 0, 0)), ('dir', (e, P, H), (L / 2 - e / 2, 0, 0)), ('fundo', (L, e, H), (0, P / 2 - e / 2, 0))): caixa(n, t, l, b, g, .004, 4)
+    for n, t, l in (('cima', (L, P, e), (0, 0, H / 2 - e / 2)), ('baixo', (L, P, e), (0, 0, -H / 2 + e / 2)), ('esq', (e, P - .001, H - 2 * e + .002), (-L / 2 + e / 2, .0005, 0)), ('dir', (e, P - .001, H - 2 * e + .002), (L / 2 - e / 2, .0005, 0)), ('fundo', (L - 2 * e + .002, e, H - 2 * e + .002), (0, P / 2 - e / 2, 0))): caixa(n, t, l, b, g, .004, 4)
     caixa('forro', (L - 2 * e - .002, .004, H - 2 * e - .002), (0, P / 2 - e - .003, 0), feltro(), g, 0); caixa('aba', (L + .05, P + .05, .020), (0, -.01, H / 2 + .009), b, g, .006, 4)
     p = vazio('porta', g, (-L / 2, -P / 2, 0)); w = L; caixa('folha', (w, .022, H), (w / 2, -.011, 0), b, p, .004, 4)
     for t, l in (((w - .07, .008, .016), (w / 2, -.025, H / 2 - .045)), ((w - .07, .008, .016), (w / 2, -.025, -H / 2 + .045)), ((.016, .008, H - .09), (.035, -.025, 0)), ((.016, .008, H - .09), (w - .035, -.025, 0))): caixa('friso', t, l, b, p, .003, 3)
@@ -23,7 +23,7 @@ def armario(L=.46, H=.64, P=.24):
     return g, p, fx
 def telefone():
     """telefone de bordo: caixa de mogno, campainhas, bocal e fone de latão. ~0,46 m de altura"""
-    g = vazio('telefone'); mg = tex('black_walnut_veneer_01', (3, 3, 3), rug=.6, tom=(2.0, .82, .42), verniz=.9); l = lat(); pt = F.liso('baquelite', (.012, .011, .011), .22, 0., .8)
+    g = vazio('telefone'); mg = tex('black_walnut_veneer_01', (3, 3, 3), rug=.6, tom=(.44, .20, .12), verniz=.7); l = lat(); pt = F.liso('baquelite', (.012, .011, .011), .22, 0., .8)
     caixa('caixa', (.20, .10, .36), (0, 0, 0), mg, g, .012, 5); caixa('base', (.235, .012, .42), (0, .052, 0), mg, g, .008, 4); caixa('tampa', (.165, .012, .20), (0, -.052, -.055), mg, g, .005, 4)
     for x in (-.048, .048): b = torno('sino', curva([(0, .030), (.018, .028), (.033, .018), (.039, .004), (.041, 0), (.038, -.001)], 30), l, 48, g); b.location = (x, -.052, .118); b.rotation_euler = (PI / 2, 0, 0); q = torno('eixo', [(0, .040), (.005, .039), (.006, .030)], l, 20, g); q.location = (x, -.052, .118); q.rotation_euler = (PI / 2, 0, 0)
     tubo('badalo', [(0, -.055, .085), (0, -.066, .112)], .0024, l, g); esf = torno('bola', [(.0075 * math.sin(a) or 1e-5, -.0075 * math.cos(a)) for a in (PI * i / 14 for i in range(15))], l, 20, g); esf.location = (0, -.067, .116)
