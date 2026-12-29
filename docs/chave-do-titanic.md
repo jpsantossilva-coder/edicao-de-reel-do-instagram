@@ -6,7 +6,9 @@ Situação: aguardando aprovação do roteiro e o áudio da narração.
 ## Voz
 
 - Voz de IA do Google, pelo AI Studio. Primeira opção: **Charon**.
-- Estilo: "Narrador brasileiro contando uma história absurda para um amigo. Ritmo rápido, tom de mistério, pausa curta antes das viradas."
+- Estilo: `casual, mysterious storytelling, speaking fast`
+- Texto para gerar a voz, com as reações: [`roteiros/chave-do-titanic-voz.txt`](../roteiros/chave-do-titanic-voz.txt). O texto sem marcações serve para a legenda.
+- Regras da [documentação do Google](https://aistudio.google.com/docs/speech-generation): marcações em inglês entre `< >`, mesmo com texto em português; MAIÚSCULAS dão ênfase; estilo curto, sem descrever idade, nome ou sotaque.
 
 ## Ideias de cena
 
