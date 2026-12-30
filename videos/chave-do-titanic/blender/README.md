@@ -35,3 +35,4 @@ python pos.py quadros legendas b_0.mp4 0 2058      # precisa de scipy; dá para 
 
 - `filme.py` grava um arquivo por quadro e pula os que já existem: dá para parar e continuar. Argumentos: cena, pasta, amostras, limiar de ruído, escala (1 = 1080x1920), resto e divisor (para dividir entre processos) e, se quiser, os tempos de início e fim.
 - `pos.py` amplia para 1080x1920 e junta emendas, brilho, máscara do binóculo, vinheta, grão e legendas. Depois, `som.py` e `monta.sh`, na pasta do vídeo, fecham o arquivo final.
+- Tempo medido: 2.087 quadros em cerca de 16 horas num computador de 4 núcleos sem placa de vídeo, com dois processos em paralelo (média de 28 s por quadro). Montar os quadros com legendas leva uns 20 minutos a mais.
